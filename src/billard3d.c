@@ -2664,7 +2664,7 @@ void init_tournament_state( struct TournamentState_ * ts )
 void tournament_state_setup_next_round( struct TournamentState_ * ts )
 {
     int i;
-    int players[100];
+    int players[100] = {0};
 
     (ts->round_ind)++;
 

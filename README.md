@@ -44,11 +44,12 @@ At this point it's started with a special version for the Touch-PC WeTab.
 
 ### Dependencies
 
-You need to have `SDL 1` installed on your system.
+You need to have `SDL 2` installed on your system.
 Furthermore `libpng` has to be installed for loading the textures.
 And `freetype2` is used for font rendering.
-`SDL_net` is used for the networking mode
-`SDL_mixer` for sound and music
+`SDL2_net` is used for the networking mode
+`SDL2_mixer` for sound and music
+Desktop builds use OpenGL (with GLU); the OpenGL ES 2.0 build only needs `libGLESv2`.
 
 ### Prerequisites:
    - 100% OpenGL compatible graphic card drivers for your operating system.
@@ -85,6 +86,98 @@ for the music in the game! Have a look on their great site at: http://www.zentri
 
 
 ### BUILDING
+
+#### CMake (recommended)
+
+```sh
+cmake -S . -B build
+cmake --build build -j
+./build/foobillardplus
+```
+
+The binary finds its data in `<binary dir>/data`, `<binary dir>/../data`, the
+directory given in the `FOO_DATA_DIR` environment variable or, if configured
+with `-DFOO_DATA_DIR=/usr/share/foobillardplus`, in that directory
+(`cmake --install build` installs the data there).
+
+| CMake option | Default | Meaning |
+|---|---|---|
+| `FOO_GLES2` | OFF | Render with OpenGL ES 2.0 instead of desktop OpenGL |
+| `FOO_PORTMASTER` | OFF | Handheld build: implies `FOO_GLES2`, fullscreen, low-power defaults |
+| `FOO_SOUND` | ON | Sound and music with SDL2_mixer |
+| `FOO_NETWORK` | OFF | Network play with SDL2_net |
+| `FOO_TOUCH` | OFF | Touch screen variant |
+| `FOO_DATA_DIR` | empty | Install/lookup directory for the game data |
+| `FOO_WERROR` | OFF | Treat compiler warnings as errors |
+
+The GNU autotools build described below still works for desktop OpenGL.
+
+#### OpenGL ES 2.0 and aarch64 handhelds (PortMaster, RK3326, ...)
+
+Devices such as the RK3326 handhelds (Mali-G31) only offer OpenGL ES. With
+`-DFOO_GLES2=ON` the game is built against a small fixed-function emulation
+layer (`src/gles`: matrix stack, lighting, fog, texture environments, texgen
+and display lists implemented with shaders and VBOs) and a vendored copy of
+libtess2 instead of the GLU tessellator.
+
+`-DFOO_PORTMASTER=ON` additionally selects defaults for handhelds: fullscreen
+at the panel resolution, no per-ball cube map reflections, lower ball
+detail and textures limited to 1024 pixels. All of these can still be changed
+in the game menus.
+
+To build an aarch64 binary on an x86_64 machine with Docker and qemu (Ubuntu
+20.04 arm64 userland, glibc 2.31):
+
+```sh
+docker run --privileged --rm tonistiigi/binfmt --install arm64   # once
+scripts/build-aarch64.sh            # result: build-aarch64/foobillardplus
+```
+
+On an aarch64 machine or chroot build directly with
+`cmake -S . -B build -DFOO_PORTMASTER=ON && cmake --build build`, or cross
+compile with `-DCMAKE_TOOLCHAIN_FILE=cmake/aarch64-linux-gnu.cmake`.
+
+A PortMaster port directory needs the binary next to the `data` directory:
+
+```
+foobillardplus/
+  foobillardplus      (binary)
+  data/               (copy of this repository's data directory)
+```
+
+Run it with `HOME` pointing to a writable directory for `.foobillardrc`.
+The game uses the controller directly through SDL, so `gptokeyb` is only
+needed for a hotkey to kill the game.
+
+Useful environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `FOO_DATA_DIR` | Data directory |
+| `FOO_MAX_FPS` | Frame limiter, default 60, `0` = unlimited |
+| `FOO_MAX_TEXTURE_SIZE` | Texture size limit of the GLES build |
+| `SDL_GAMECONTROLLERCONFIG` | Controller mapping (set by PortMaster) |
+| `FOO_GAMECONTROLLERDB` | Extra controller mapping file; `data/gamecontrollerdb.txt` is also read if present |
+
+#### Gamepad controls
+
+| Button | In menus | In game |
+|---|---|---|
+| D-pad / left stick | Navigate | Aim and tilt the view (analog speed) |
+| Right stick | | X: fine aim, Y: shot strength |
+| A | Select | Shoot |
+| B | Back | Hold: english (spin) with stick or D-pad |
+| X | | Hold: move the cue ball (ball in hand) |
+| Y | | Hold: raise or lower the cue butt |
+| L1 / R1 | | Shot strength down / up |
+| L2 / R2 | | Zoom out / in |
+| L3 / R3 | | Bird view / cue view |
+| Back (Select) | | Help screen |
+| Start | Back | Game menu |
+| Back + Start | Save settings and quit | Save settings and quit |
+
+Screens smaller than 958x750 are scaled down as a whole, keeping their
+aspect ratio, and the menu font gets larger.
 
 
 #### UNIX based platforms

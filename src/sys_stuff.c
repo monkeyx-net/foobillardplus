@@ -929,7 +929,7 @@ void enter_data_dir() {
 #elif defined(POSIX)
         {
             const char *env = getenv("FOO_DATA_DIR");
-            char exe_dir[512];
+            char exe_dir[sizeof(data_dir) - 8];  /* room for "/data" */
             ssize_t n;
 
             snprintf(proc_exe, sizeof(proc_exe), "/proc/%d/exe", (int)getpid());
