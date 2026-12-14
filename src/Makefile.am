@@ -40,6 +40,9 @@ foobillardplus_SOURCES = \
    font.h \
    sys_stuff.c \
    sys_stuff.h \
+   gamepad.c \
+   gamepad.h \
+   strsafe.h \
    net_socket.c \
    net_socket.h \
    sound_stuff.c \
@@ -115,6 +118,9 @@ foobillardplus_SOURCES = \
    font.h \
    sys_stuff.c \
    sys_stuff.h \
+   gamepad.c \
+   gamepad.h \
+   strsafe.h \
    net_socket.c \
    net_socket.h \
    sound_stuff.c \

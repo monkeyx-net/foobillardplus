@@ -50,6 +50,7 @@
 #endif
 #include "sys_stuff.h"
 #include "billard3d.h"
+#include "gamepad.h"
 
 /***********************************************************************/
 
@@ -349,6 +350,7 @@ void sys_create_display(int width,int height,int _fullscreen)
     }
 
     sdl_on = 1;
+    gamepad_init();
 
     /* Set OpenGL attributes before window creation */
     SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 5 );
@@ -804,6 +806,13 @@ static void  process_events( void )
                 }
                 break;
             // OPTIONAL: Add touch support for Android
+            case SDL_CONTROLLERDEVICEADDED:
+            case SDL_CONTROLLERDEVICEREMOVED:
+            case SDL_CONTROLLERBUTTONDOWN:
+            case SDL_CONTROLLERBUTTONUP:
+                gamepad_handle_event(&event);
+                check_SDL = 0;
+                break;
             case SDL_FINGERDOWN:
             case SDL_FINGERUP:
             case SDL_FINGERMOTION:
@@ -868,10 +877,12 @@ void sys_main_loop(void) {
   while(1) {
   	 if(options_vsync) {
        process_events();
+       gamepad_update();
        DisplayFunc();
        SDL_GL_SwapWindow(main_window);
     } else {
        process_events();
+       gamepad_update();
        DisplayFunc();
        SDL_GL_SwapWindow(main_window);
        t = SDL_GetTicks();

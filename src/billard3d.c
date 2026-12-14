@@ -6151,6 +6151,21 @@ void setfov(VMfloat fovstep) {
  *                        passes a keystroke                           *
  ***********************************************************************/
 
+/***********************************************************************
+ *          Hooks for the gamepad input (see gamepad.c)                *
+ ***********************************************************************/
+
+int game_menu_active(void)
+{
+    return g_act_menu != (menuType *)0;
+}
+
+void game_set_key_step(double s)
+{
+    step = s;
+    freeview_step = s;
+}
+
 void Key( int key, int modifiers ) {
 
    int cue_ball = CUE_BALL_IND;
