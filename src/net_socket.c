@@ -22,6 +22,7 @@
 
 #ifdef NETWORKING
 #include <stdio.h>
+#include "strsafe.h"
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/types.h>
@@ -112,7 +113,7 @@ char * show_address_info( struct ifaddrs *ifa ){
       if(!strncmp(buf,"127.0",5) || !strncmp(ifa->ifa_name,"lo",2)) {
         return(NULL);
       }
-      sprintf(ipanswer,"IPv4: %s",buf);
+      snprintf(ipanswer, sizeof(ipanswer),"IPv4: %s",buf);
       return(ipanswer);
     }
   }
@@ -125,7 +126,7 @@ char * show_address_info( struct ifaddrs *ifa ){
       if(buf[0] == ':' || !strncmp(ifa->ifa_name,"lo",2)) {
         return(NULL);
       }
-      sprintf(ipanswer,"IPv6: %s",buf);
+      snprintf(ipanswer, sizeof(ipanswer),"IPv6: %s",buf);
       return(ipanswer);
     }
   }
@@ -162,8 +163,8 @@ char* get_ip_address(void)
    }
    if((ipstring = show_address_info(ifa))!=NULL) {
      //fprintf(stderr,"%s\n",show_address_info(ifa));
-     strcat(ip_adresses,ipstring);
-     strcat(ip_adresses,";");
+     foo_strlcat(ip_adresses, ipstring, sizeof(ip_adresses));
+     foo_strlcat(ip_adresses, ";", sizeof(ip_adresses));
    }
  }
  freeifaddrs(myaddrs);

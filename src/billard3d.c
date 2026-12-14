@@ -28,6 +28,7 @@
  */
 
 #include <stdio.h>
+#include "strsafe.h"
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -278,7 +279,7 @@ VMfloat g_motion_ratio=1.0;  /* a shot to be due at the beginning */
   static char *ipptr[9];             // pointer to ip_adresses, max. 9
   static VMfloat queue_offs_sik;     // for quick converting double to float and the pointer bug in some gcc
   SDL_TimerID net_id=0;           // hold a SDL-Timer Event in network play in initialization
-  SDL_TimerID active_net_timer=0; // timer on !=NULL, NULL = off for network game
+  SDL_TimerID active_net_timer=0; // timer on !=0, 0 = off for network game
   static char *dst;                  // to put send or get data into variables and the pointer bug in some gcc
   #ifndef VMATH_SINGLE_PRECISION
     VMfloat xpointer,zpointer;     // to switch between double and float
@@ -447,7 +448,7 @@ static int net_get_data_soft(void)
         sscanf(net_data,"%i %f %f %f %f %f %f %i",&netorder,&Xque,&Zque,&player[act_player].cue_x,&player[act_player].cue_y,&player[act_player].strength,&queue_offs_sik,&data_len);
 #else
      if(socket_read(g_socket,net_data,300) == 300){
-        sscanf(net_data,"%i %f %f %lf %lf %lf %lf %i",&netorder,&xpointer,&zpointer,&player[act_player].cue_x,&player[act_player].cue_y,&player[act_player].strength,&queue_offs_sik,&data_len);
+        sscanf(net_data,"%i %lf %lf %lf %lf %lf %lf %i",&netorder,&xpointer,&zpointer,&player[act_player].cue_x,&player[act_player].cue_y,&player[act_player].strength,&queue_offs_sik,&data_len);
         Xque = xpointer;
         Zque = zpointer;
 #endif
@@ -511,21 +512,21 @@ static int net_send_data_soft(void)
     data_len = 0;
     for(i=0;i<balls.nr;i++){
 #ifdef VMATH_SINGLE_PRECISION
-        sprintf(net_workstr,"%f %f %f %f %f %f %f %f %f %i %i %i %i :",
+        snprintf(net_workstr, sizeof(net_workstr),"%f %f %f %f %f %f %f %f %f %i %i %i %i :",
 #else
-        sprintf(net_workstr,"%lf %lf %lf %lf %lf %lf %lf %lf %lf %i %i %i %i :",
+        snprintf(net_workstr, sizeof(net_workstr),"%lf %lf %lf %lf %lf %lf %lf %lf %lf %i %i %i %i :",
 #endif
           balls.ball[i].r.x,balls.ball[i].r.y,balls.ball[i].r.z,balls.ball[i].v.x,balls.ball[i].v.y,
           balls.ball[i].v.z,balls.ball[i].w.x,balls.ball[i].w.y,balls.ball[i].w.z,balls.ball[i].nr,
           balls.ball[i].in_game,balls.ball[i].in_fov,balls.ball[i].in_hole);
-        strcat(net_data,net_workstr);
+        foo_strlcat(net_data, net_workstr, sizeof(net_data));
     }
     data_len = strlen(net_data);
 #ifdef VMATH_SINGLE_PRECISION
-    sprintf(net_workstr,"%i %f %f %f %f %f %f %i",netorder,Xque,Zque,player[act_player].cue_x,player[act_player].cue_y,player[act_player].strength,queue_offs_sik,(int)data_len);
+    snprintf(net_workstr, sizeof(net_workstr),"%i %f %f %f %f %f %f %i",netorder,Xque,Zque,player[act_player].cue_x,player[act_player].cue_y,player[act_player].strength,queue_offs_sik,(int)data_len);
     if(socket_write(g_socket,net_workstr,200) != 200) {
 #else
-    sprintf(net_workstr,"%i %lf %lf %lf %lf %lf %lf %i",netorder,Xque,Zque,player[act_player].cue_x,player[act_player].cue_y,player[act_player].strength,queue_offs_sik,(int)data_len);
+    snprintf(net_workstr, sizeof(net_workstr),"%i %lf %lf %lf %lf %lf %lf %i",netorder,Xque,Zque,player[act_player].cue_x,player[act_player].cue_y,player[act_player].strength,queue_offs_sik,(int)data_len);
     if(socket_write(g_socket,net_workstr,300) != 300) {
 #endif
       // Network error - terminating
@@ -1230,7 +1231,7 @@ static void play_network(void)
      }
   } // active_game end
 
- if(net_id!=NULL && !wait_seconds) {  // timer runs but wait-time over
+ if(net_id!=0 && !wait_seconds) {  // timer runs but wait-time over
     //no connect in network game - cancel all
     //fprintf(stderr,"Network closing\n");
     displaystring (localeText[261]);
@@ -1308,7 +1309,7 @@ void process_option(enum optionType act_option)
 
        switch(act_option){
        case OPT_LANG:
-       	   strncpy(options_language,optarg,sizeof(options_language));
+       	   snprintf(options_language,sizeof(options_language),"%s",optarg);
            break;
        case OPT_PLAYER1:
            human_player_roster.player[0].is_AI=(optarg[0]=='a')?1:0;
@@ -1364,6 +1365,7 @@ void process_option(enum optionType act_option)
              options_tronmode=1;
              break;
          }
+         break;
        case OPT_TABLESIZE:
 #ifdef VMATH_SINGLE_PRECISION
         sscanf(optarg,"%f",&options_table_size);
@@ -1456,7 +1458,7 @@ void process_option(enum optionType act_option)
            if(optarg[0]=='m') options_rgaim=0;
            break;
        case OPT_HOSTADDR:
-           strcpy(options_net_hostname,optarg);
+           foo_strlcpy(options_net_hostname, optarg, sizeof(options_net_hostname));
            break;
        case OPT_PORTNUM:
            sscanf(optarg,"%d",&options_net_portnum);
@@ -1472,7 +1474,7 @@ void process_option(enum optionType act_option)
            break;
 #endif
        case OPT_BROWSER:
-           strcpy(options_browser,optarg);
+           foo_strlcpy(options_browser, optarg, sizeof(options_browser));
            break;
        case OPT_FREEMOVE:
           switch(optarg[1]){
@@ -1798,13 +1800,13 @@ void print_help(struct option * opt, char *appname)
             localeText[50],NULL };
 #ifdef USE_WIN
     char win_helptext[10000];
-    strcpy(win_helptext,helptext[0]);
+    foo_strlcpy(win_helptext, helptext[0], sizeof(win_helptext));
     for(i=1;helptext[i]!=NULL;i++){
-        strcat(win_helptext,"\n--");
-        strcat(win_helptext,opt[i].name);
-        strcat(win_helptext," ");
-        strcat(win_helptext,opt[i].has_arg?"<arg> : ":" : ");
-        strcat(win_helptext,helptext[i]);
+        foo_strlcat(win_helptext, "\n--", sizeof(win_helptext));
+        foo_strlcat(win_helptext, opt[i].name, sizeof(win_helptext));
+        foo_strlcat(win_helptext, " ", sizeof(win_helptext));
+        foo_strlcat(win_helptext, opt[i].has_arg?"<arg> : ":" : ", sizeof(win_helptext));
+        foo_strlcat(win_helptext, helptext[i], sizeof(win_helptext));
     }
     MessageBox(0,win_helptext,"Foobillard++ Command Line Arguments",MB_OK);
 #else
@@ -1827,25 +1829,26 @@ void load_config( char *** confv, int * confc, char ** argv, int argc )
     FILE * f;
     int c,i;             // loop variables
     char * str;          // pointer to the string
-    char allstr[20000];  // place for the whole config-file
+    static char allstr[20000];  // place for the whole config-file
     char filename[300];  // config-filename with path
 
     *confc=1;
     str=allstr;
 
 #ifdef USE_WIN //HS
-    sprintf(filename,"%s\\.foobillardrc",getenv("USERPROFILE"));
+    snprintf(filename, sizeof(filename),"%s\\.foobillardrc",getenv("USERPROFILE"));
 #elif defined(__APPLE__)
-    sprintf(filename,"%s/Library/Preferences/org.foobillard.Foobillard--",getenv("HOME"));
+    snprintf(filename, sizeof(filename),"%s/Library/Preferences/org.foobillard.Foobillard--",getenv("HOME"));
 #else
-    sprintf(filename,"%s/.foobillardrc",getenv("HOME"));
+    snprintf(filename, sizeof(filename),"%s/.foobillardrc",getenv("HOME"));
 #endif
     fprintf(stderr,"Use config-file: %s\n",filename);
     if( (f=fopen(filename,"rb")) != NULL ){
         do{
             str[0]='-'; str[1]='-';
             for( i=2 ; (c=fgetc(f))!='\n' && c!=EOF ; i++ ){
-                if( c!=' ' && c!=0x13 && c!=0x0A ) str[i]=c;
+                if( (size_t)(str-allstr)+i+2 >= sizeof(allstr) ) break; /* config file too long */
+                if( c!=' ' && c!='\r' && c!=0x0A ) str[i]=c;
                 else {
                     str[i]=0;
                     (*confc)++;
@@ -1857,7 +1860,7 @@ void load_config( char *** confv, int * confc, char ** argv, int argc )
 /*           fprintf(stderr,"confstring:<%s> confc=%d\n",str,*confc);*/
                 str+=i+1;
             }
-        } while( c!=EOF );
+        } while( c!=EOF && (size_t)(str-allstr)+4 < sizeof(allstr) );
 
         *confv = malloc( (argc+*confc)*sizeof(char *) );
         str=allstr;
@@ -1913,11 +1916,11 @@ void save_config(void)
     char str[256];
 
 #ifdef USE_WIN //HS
-    sprintf(filename,"%s\\.foobillardrc",getenv("USERPROFILE"));
+    snprintf(filename, sizeof(filename),"%s\\.foobillardrc",getenv("USERPROFILE"));
 #elif defined(__APPLE__)
-    sprintf(filename,"%s/Library/Preferences/org.foobillard.Foobillard--",getenv("HOME"));
+    snprintf(filename, sizeof(filename),"%s/Library/Preferences/org.foobillard.Foobillard--",getenv("HOME"));
 #else
-    sprintf(filename,"%s/.foobillardrc",getenv("HOME"));
+    snprintf(filename, sizeof(filename),"%s/.foobillardrc",getenv("HOME"));
 #endif
     if((f=fopen(filename,"wb"))==NULL){
         //can't write to %s - check rights\n
@@ -1987,7 +1990,7 @@ void save_config(void)
               write_rc(f,opt, options_tronmode?"on":"off");
               break;
         case OPT_TABLESIZE:
-             sprintf(str,"%f",options_table_size/0.3048);
+             snprintf(str, sizeof(str),"%f",options_table_size/0.3048);
              write_rc(f,opt,str);
              break;
         case OPT_LENSFLARE:
@@ -2006,11 +2009,11 @@ void save_config(void)
              }
              break;
         case OPT_AI1ERR:
-             sprintf(str,"%f",human_player_roster.player[0].err);
+             snprintf(str, sizeof(str),"%f",human_player_roster.player[0].err);
              write_rc(f,opt,str);
              break;
         case OPT_AI2ERR:
-             sprintf(str,"%f",human_player_roster.player[1].err);
+             snprintf(str, sizeof(str),"%f",human_player_roster.player[1].err);
              write_rc(f,opt,str);
              break;
         case OPT_GLASSBALL:
@@ -2055,12 +2058,12 @@ void save_config(void)
              write_rc(f,opt,options_net_hostname);
              break;
         case OPT_PORTNUM:
-             sprintf(str,"%d",options_net_portnum);
+             snprintf(str, sizeof(str),"%d",options_net_portnum);
              write_rc(f,opt,str);
              break;
 #ifndef WETAB
         case OPT_GEOMETRY: 
-             sprintf(str,"%dx%d",win_width,win_height);
+             snprintf(str, sizeof(str),"%dx%d",win_width,win_height);
              write_rc(f,opt,str);
              break;
         case OPT_FULLSCREEN:
@@ -2086,7 +2089,7 @@ void save_config(void)
              write_rc(f,opt, options_cuberef?"on":"off");
              break;
         case OPT_CUBERES: 
-             sprintf(str,"%d", options_cuberef_res);
+             snprintf(str, sizeof(str),"%d", options_cuberef_res);
              write_rc(f,opt,str);
              break;
         case OPT_SPHEREREF:
@@ -2124,7 +2127,7 @@ void save_config(void)
              write_rc(f,opt, options_oldmove?"on":"off");
              break;
         case OPT_TOURFAST:
-             sprintf(str,"%f",options_tourfast);
+             snprintf(str, sizeof(str),"%f",options_tourfast);
              write_rc(f,opt,str);
              break;
         case OPT_SHOW_BUTTONS:
@@ -2137,7 +2140,7 @@ void save_config(void)
              write_rc(f,opt, options_antialiasing?"on":"off");
              break;
        case OPT_ANTIALIASMAX:
-             sprintf(str,"%d",options_maxfsaa);
+             snprintf(str, sizeof(str),"%d",options_maxfsaa);
              write_rc(f,opt,str);
              break;
        case OPT_STATUSTEXT:
@@ -2151,16 +2154,16 @@ void save_config(void)
              write_rc(f,opt, options_use_music?"on":"off");
              break;
        case OPT_VOL_SOUND:
-             sprintf(str,"%d", options_snd_volume);
+             snprintf(str, sizeof(str),"%d", options_snd_volume);
              write_rc(f,opt,str);
              break;
        case OPT_VOL_MUSIC:
-             sprintf(str,"%d", options_mus_volume);
+             snprintf(str, sizeof(str),"%d", options_mus_volume);
              write_rc(f,opt,str);
              break;
 #endif
        case OPT_MAXP_CARAMBOL:
-             sprintf(str,"%d", options_maxp_carambol);
+             snprintf(str, sizeof(str),"%d", options_maxp_carambol);
              write_rc(f,opt,str);
              break;
        case OPT_CONTROL_KIND:
@@ -2170,12 +2173,12 @@ void save_config(void)
              write_rc(f,opt, options_ai_birdview?"on":"off");
              break;
        case OPT_FSAA:
-             sprintf(str,"%d",options_fsaa_value);
+             snprintf(str, sizeof(str),"%d",options_fsaa_value);
              write_rc(f,opt,str);
           break;
 #ifdef NETWORKING
        case OPT_NET_SPEED:
-             sprintf(str,"%d",options_net_speed);
+             snprintf(str, sizeof(str),"%d",options_net_speed);
              write_rc(f,opt,str);
           break;
        case OPT_NET_COMPATIBLE:
@@ -2183,14 +2186,14 @@ void save_config(void)
              break;
 #endif
        case OPT_VALUE_ANISOTROP:
-             sprintf(str,"%f",options_value_anisotrop);
+             snprintf(str, sizeof(str),"%f",options_value_anisotrop);
              write_rc(f,opt,str);
           break;
        case OPT_ROOM:
           write_rc(f,opt, options_deco?"on":"off");
           break;
        case OPT_FURNITURE:
-          sprintf(str,"%d",options_furniture);
+          snprintf(str, sizeof(str),"%d",options_furniture);
           write_rc(f,opt,str);
           break;
        }
@@ -2442,7 +2445,7 @@ void player_copy(struct Player * player, struct Player src)
     player->is_AI          = src.is_AI;
     player->is_net         = src.is_net;
     player->half_full      = src.half_full;
-    strcpy(player->name,src.name);
+    foo_strlcpy(player->name, src.name, sizeof(player->name));
   //player->Zque           = src.Zque;
     player->cue_x          = src.cue_x;
     player->cue_y          = src.cue_y;
@@ -2468,7 +2471,7 @@ void init_player(struct Player * player, int ai)
     player->is_net=0;
     player->half_full=BALL_ANY;
     //ai?"AI-Player":"Human"
-    strcpy(player->name,ai?localeText[55]:localeText[56]);
+    foo_strlcpy(player->name, ai?localeText[55]:localeText[56], sizeof(player->name));
     //player->Zque=0.0;
     player->cue_x=0.0;
     player->cue_y=0.0;
@@ -2538,11 +2541,11 @@ void init_ai_player_roster(struct PlayerRoster * roster)
        } else {
           if (i >14) {
             //sprintf(str,"dumb for %d",i-13);
-            sprintf(str,localeText[57],i-13);
-            strcpy(roster->player[i].name,str);
+            snprintf(str, sizeof(str),localeText[57],i-13);
+            foo_strlcpy(roster->player[i].name, str, sizeof(roster->player[i].name));
             roster->player[i].err=0.1*(VMfloat)(i-13);
           } else {
-            strcpy(roster->player[i].name,playername[i]);
+            foo_strlcpy(roster->player[i].name, playername[i], sizeof(roster->player[i].name));
             roster->player[i].err=player_error[i];
           }
        }
@@ -2563,13 +2566,13 @@ void init_player_roster(struct PlayerRoster * roster)
     init_player(&player[1],1);
 #ifdef USE_WIN
     if(getenv("USERNAME")){
-        strcpy(roster->player[0].name,getenv("USERNAME"));
-        strcpy(player[0].name,getenv("USERNAME"));
+        foo_strlcpy(roster->player[0].name, getenv("USERNAME"), sizeof(roster->player[0].name));
+        foo_strlcpy(player[0].name, getenv("USERNAME"), sizeof(player[0].name));
     }
 #else
     if(getenv("USER")){
-        strcpy(roster->player[0].name,getenv("USER"));
-        strcpy(player[0].name,getenv("USER"));
+        foo_strlcpy(roster->player[0].name, getenv("USER"), sizeof(roster->player[0].name));
+        foo_strlcpy(player[0].name, getenv("USER"), sizeof(player[0].name));
     }
 #endif
     roster->player[0].err=(VMfloat)0/10.0;
@@ -3525,7 +3528,7 @@ void MouseMotion(int x, int y)
         } else if (control__cue_butt_updown){
             if(queue_view) toggle_queue_view();
             Xoffs =  (VMfloat)(y-start_y)*0.02*acc;
-            Xoffs +=  (VMfloat)(y-start_y)*fabs(y-start_y)*0.01*acc;
+            Xoffs +=  (VMfloat)(y-start_y)*abs(y-start_y)*0.01*acc;
             Xque-=Xoffs;
             check_cue(); // check here for correct cue position to ball table border
             if ( Xque > 0.0  ) {
@@ -3550,15 +3553,15 @@ void MouseMotion(int x, int y)
             Xoffs =  (VMfloat)(y-start_y)*0.02*acc;
             Zoffs =  (VMfloat)(x-start_x)*0.02*acc;
             if(!FREE_VIEW) {
-               Xoffs += (VMfloat)(y-start_y)*fabs(y-start_y)*0.01*acc;
-               Zoffs += (VMfloat)(x-start_x)*fabs(x-start_x)*0.01*acc;
+               Xoffs += (VMfloat)(y-start_y)*abs(y-start_y)*0.01*acc;
+               Zoffs += (VMfloat)(x-start_x)*abs(x-start_x)*0.01*acc;
                if(!options_oldmove && y <= win_height/2) {
                  Zoffs = -Zoffs;
                }
                //fprintf(stderr,"Z %f w %f\n",Zoffs,whatoffs);
             } else {
-               Xoffs -=  (VMfloat)(y-start_y)*fabs(y-start_y)*0.01*acc;
-               Zoffs -=  (VMfloat)(x-start_x)*fabs(x-start_x)*0.01*acc;
+               Xoffs -=  (VMfloat)(y-start_y)*abs(y-start_y)*0.01*acc;
+               Zoffs -=  (VMfloat)(x-start_x)*abs(x-start_x)*0.01*acc;
             }
             if( Xrot+Xoffs < -90.0  ) Xoffs=-90.0-Xrot;
             if( Xrot+Xoffs >   0.0  ) Xoffs=  0.0-Xrot;
@@ -3953,7 +3956,7 @@ void Display_tournament_tree( struct TournamentState_ * ts )
     for (i = 0;i<TOURNAMENT_ROUND_NUM;i++) {
       if( title[i] == 0 ){
         //title=textObj_new("Tournament",options_menu_fontname,32);
-        sprintf(newTournText[i],localeText[59],i+1);
+        snprintf(newTournText[i], sizeof(newTournText[i]),localeText[59],i+1);
         //printf("%s\n",newTournText[i]);
         title[i]=textObj_new(newTournText[i],options_menu_fontname,32);
       }
@@ -4287,7 +4290,7 @@ void DisplayFunc( void )
              	  roundcounter++;
 #ifdef NETWORKING
                 // change the network player
-                if(active_net_timer!=NULL) {
+                if(active_net_timer!=0) {
                    netorder = 1;
                 }
 #endif
@@ -4329,7 +4332,7 @@ void DisplayFunc( void )
              case GAME_8BALL:
                  str[0]= '0';
                  str[1] = 0;
-                 sprintf( str, "Pocketed: %d", player[i].score );
+                 snprintf(str, sizeof(str), "Pocketed: %d", player[i].score );
                  break;
              case GAME_9BALL:
                  minballnr=15;
@@ -4339,17 +4342,17 @@ void DisplayFunc( void )
                  }
                  player[i].next_9ball = minballnr;
                  // next: %d for the localeText
-                 sprintf( str, localeText[176], minballnr );
+                 snprintf(str, sizeof(str), localeText[176], minballnr );
                  if(minballnr == 15) {
                    str[0]=0;
                    }
                  break;
              case GAME_CARAMBOL:
-                 sprintf( str, "%+04d", player[i].score );
+                 snprintf(str, sizeof(str), "%+04d", player[i].score );
                  break;
              case GAME_SNOOKER:
                  // col, red, yellow, green, brown, blue, pink, black for localeText
-                 snooker_color(str,abs(player[i].score),act_player,i);
+                 snooker_color(str,sizeof(str),abs(player[i].score),act_player,i);
                  break;
            }
            textObj_setText( player[i].score_text, str );
@@ -4911,7 +4914,7 @@ void DisplayFunc( void )
                    right = vec_xyz(0.003*(1.0-k*0.23)/0.4*(0.5-zact),0,0);
                    up    = vec_xyz(0,0.003*(1.0-k*0.23)/0.4*(0.5-zact),0);
                }
-               GLfloat VertexData1[11];
+               GLfloat VertexData1[12];
                VertexData1[0] = actpos.x+up.x-right.x;
                VertexData1[1] = actpos.y+up.y-right.y;
                VertexData1[2] = actpos.z+up.z-right.z;
@@ -4962,7 +4965,7 @@ void DisplayFunc( void )
            p=vec_add(p,balls.ball[cue_ball].r);
            glEnable(GL_LINE_STIPPLE);
            glLineStipple(1, 0x3333);
-       GLfloat VertexData2[23];
+       GLfloat VertexData2[24];
            p1=vec_add(p,vec_scale(bx,-0.01));
            p2=vec_add(p,vec_scale(bx,+0.01));
            VertexData2[0] = p.x; VertexData2[1] = p.y; VertexData2[2] = p.z;
@@ -5388,7 +5391,7 @@ void DisplayFunc( void )
            gluProject(0.5,-0.675,0.0,b_modelview,b_projection,b_viewport,&x_strengthbar_end,&y_strengthbar_end,&z_dummy);
            glPopMatrix();
            //percent on the strength bar
-           sprintf(stbar_text,"%u%%",(unsigned int)(queue_strength*100));
+           snprintf(stbar_text, sizeof(stbar_text),"%u%%",(unsigned int)(queue_strength*100));
            textObj_setText(stbar_text_obj,stbar_text);
            glEnable(GL_TEXTURE_2D);
            glPushMatrix();
@@ -5777,7 +5780,7 @@ void DisplayFunc( void )
 #ifdef NETWORKING
     if( wait_seconds > 0 ) {
         // draw the countdown
-        sprintf(str,"%01u:%02u",wait_seconds/60,wait_seconds%60);
+        snprintf(str, sizeof(str),"%01u:%02u",wait_seconds/60,wait_seconds%60);
         textObj_setText( seconds_text_obj, str );
         glEnable(GL_TEXTURE_2D);
         glEnable(GL_BLEND);
@@ -5918,7 +5921,7 @@ void restart_game_common(void)
 #endif
     if(gametype==GAME_CARAMBOL) {
       emptyworkstring();
-      sprintf(statusstr,localeText[175],options_maxp_carambol);
+      snprintf(statusstr, sizeof(statusstr),localeText[175],options_maxp_carambol);
       concatworkstring(statusstr);
       setst_text();
       player[0].cue_ball=0;
@@ -6410,7 +6413,7 @@ void Key( int key, int modifiers ) {
           break;
       case KSYM_F5:
           save_config();
-          if(SDL_AddTimer(2000,notshow_disc,NULL) != NULL) {
+          if(SDL_AddTimer(2000,notshow_disc,NULL) != 0) {
             show_disc = 1;
           }
          break;
@@ -6540,7 +6543,7 @@ void Key( int key, int modifiers ) {
       	   if(--options_snd_volume <0) {
       	   	options_snd_volume = 0;
       	   }
-      	   sprintf(st_string,localeText[428],options_snd_volume);
+      	   snprintf(st_string, sizeof(st_string),localeText[428],options_snd_volume);
       	   displaystring(st_string);
          break;
       case '6':
@@ -6548,7 +6551,7 @@ void Key( int key, int modifiers ) {
       	   if(++options_snd_volume >MIX_MAX_VOLUME) {
       	   	options_snd_volume = MIX_MAX_VOLUME;
       	   }
-      	   sprintf(st_string,localeText[428],options_snd_volume);
+      	   snprintf(st_string, sizeof(st_string),localeText[428],options_snd_volume);
       	   displaystring(st_string);
          break;
       case '7':
@@ -6557,7 +6560,7 @@ void Key( int key, int modifiers ) {
       	    	options_mus_volume = 0;
       	   }
       	   Mix_VolumeMusic(options_mus_volume);
-      	   sprintf(st_string,localeText[427],options_mus_volume);
+      	   snprintf(st_string, sizeof(st_string),localeText[427],options_mus_volume);
       	   displaystring(st_string);
          break;
       case '8':
@@ -6566,7 +6569,7 @@ void Key( int key, int modifiers ) {
       	   	 options_mus_volume = MIX_MAX_VOLUME;
       	   }
       	   Mix_VolumeMusic(options_mus_volume);
-      	   sprintf(st_string,localeText[427],options_mus_volume);
+      	   snprintf(st_string, sizeof(st_string),localeText[427],options_mus_volume);
       	   displaystring(st_string);
          break;
       case '9':
@@ -6809,7 +6812,7 @@ int host_network_game(void)
       close_listener();
        return(0);
     }
-    strcpy(net_data,"42"); //testing connection
+    foo_strlcpy(net_data, "42", sizeof(net_data)); //testing connection
     //fprintf(stderr,"Test Client Connection\n");
     if(socket_write(g_socket,net_data,10)!=10) {
       displaystring (localeText[249]);
@@ -6843,7 +6846,7 @@ int host_network_game(void)
       close_listener(); // not the correct connection - terminating
       return (0);
     }
-    sprintf(net_data,"%i",options_net_speed); //Send server network speed
+    snprintf(net_data, sizeof(net_data),"%i",options_net_speed); //Send server network speed
     //fprintf(stderr,"Send Server Network speed\n");
     if(socket_write(g_socket,net_data,10)!=10) {
       displaystring (localeText[252]);
@@ -6851,7 +6854,7 @@ int host_network_game(void)
       return(0);
     }
 
-    sprintf(net_data,"%i",options_net_compatible); //Send server network mode
+    snprintf(net_data, sizeof(net_data),"%i",options_net_compatible); //Send server network mode
     //fprintf(stderr,"Send Server Network mode\n");
     if(socket_write(g_socket,net_data,10)!=10) {
       displaystring (localeText[252]);
@@ -6872,9 +6875,9 @@ int host_network_game(void)
     strcpy_whtspace_2_uscore(name1,player[0].name);
     strcpy_whtspace_2_uscore(name2,player[1].name);
 #ifdef VMATH_SINGLE_PRECISION
-    sprintf(net_data,"%i %i %f %i %s %s",options_jump_shots,gametype,options_table_size,options_maxp_carambol,name1,name2);
+    snprintf(net_data, sizeof(net_data),"%i %i %f %i %s %s",options_jump_shots,gametype,options_table_size,options_maxp_carambol,name1,name2);
 #else
-    sprintf(net_data,"%i %i %lf %i %s %s",options_jump_shots,gametype,options_table_size,options_maxp_carambol,name1,name2);
+    snprintf(net_data, sizeof(net_data),"%i %i %lf %i %s %s",options_jump_shots,gametype,options_table_size,options_maxp_carambol,name1,name2);
 #endif
     //fprintf(stderr,"Write Gameplay options\n");
     if(socket_write(g_socket,net_data,700)!=700) {
@@ -6922,14 +6925,14 @@ int join_network_game(void)
       close_listener(); //not the correct connection - terminating
       return (0);
     }
-    strcpy(net_data,"7"); // answer the server
+    foo_strlcpy(net_data, "7", sizeof(net_data)); // answer the server
     //fprintf(stderr,"Send 7 to Server\n");
     if(socket_write(g_socket,net_data,10)!=10) {
       displaystring (localeText[256]);
       close_listener(); //failure - terminating
       return (0);
    }
-    sprintf(net_data,"%u",(unsigned int)sizeof(VMfloat));
+    snprintf(net_data, sizeof(net_data),"%u",(unsigned int)sizeof(VMfloat));
 #ifdef VMATH_SINGLE_PRECISION
     if(socket_write(g_socket,"1",10)!=10) {
 #else
@@ -7055,7 +7058,7 @@ void open_client_listener(void)
      if(wait_key) {
         return;
      }
-       if((net_id=SDL_AddTimer(1000,wait_for_server_connect,NULL)) != NULL) {
+       if((net_id=SDL_AddTimer(1000,wait_for_server_connect,NULL)) != 0) {
         network_game = play_network;
         wait_key = 1; // stop some key interactions and new game start etc.
         wait_seconds = 120; // how long in seconds to wait
@@ -7087,7 +7090,7 @@ TCPsocket open_server_listener(void)
        wait_key = 1; // now, wait for connect
        wait_seconds = 120; // how long in seconds to wait
        SDL_Delay(20);
-       if((net_id=SDL_AddTimer(1000,wait_for_connect,NULL)) == NULL) {
+       if((net_id=SDL_AddTimer(1000,wait_for_connect,NULL)) == 0) {
         //problem with timer, so no network game
         wait_key = 0;
         displaystring (localeText[258]);
@@ -7110,7 +7113,7 @@ TCPsocket open_server_listener(void)
            textObj_setText( ip_text_obj[i], ipptr[i]);
          }
        }
-       sprintf(host_info,"Host: %s",get_hostname());
+       snprintf(host_info, sizeof(host_info),"Host: %s",get_hostname());
        textObj_setText( ip2_text_obj,host_info);
      }
      close_screen();
@@ -7611,12 +7614,12 @@ void menu_cb( int id, void * arg , VMfloat value)
         options_control_kind = 0;
         break;
     case MENU_ID_PLAYER1_NAME:
-        strcpy(player[0].name,(char *)arg);
+        foo_strlcpy(player[0].name, (char *)arg, sizeof(player[0].name));
         textObj_setText(player[0].text,player[0].name);
         player_copy(&human_player_roster.player[0],player[0]);
         break;
     case MENU_ID_PLAYER2_NAME:
-        strcpy(player[1].name,(char *)arg);
+        foo_strlcpy(player[1].name, (char *)arg, sizeof(player[1].name));
         textObj_setText(player[1].text,player[1].name);
         player_copy(&human_player_roster.player[1],player[1]);
         break;
@@ -7728,7 +7731,7 @@ void menu_cb( int id, void * arg , VMfloat value)
         break;
     case MENU_ID_BROWSER:
 #ifndef WETAB
-        strcpy(options_browser,(char *)arg);
+        foo_strlcpy(options_browser, (char *)arg, sizeof(options_browser));
 #endif
         break;
 #endif
@@ -7765,7 +7768,7 @@ void menu_cb( int id, void * arg , VMfloat value)
         close_screen();
         break;
     case MENU_ID_NETWORK_IP:
-        strcpy(options_net_hostname,(char *)arg);
+        foo_strlcpy(options_net_hostname, (char *)arg, sizeof(options_net_hostname));
         break;
     case MENU_ID_NETSPEED_SLOW:
         options_net_speed = NET_SPEED_LOW;
@@ -8107,12 +8110,12 @@ int main( int argc, char *argv[] )
    }
    fprintf(stderr,"Language initialized\n");
    if(strlen(human_player_roster.player[1].name) <1) {
-       strcpy(human_player_roster.player[1].name,localeText[1]);
-       strcpy(human_player_roster.player[1].name,localeText[1]);
+       foo_strlcpy(human_player_roster.player[1].name, localeText[1], sizeof(human_player_roster.player[1].name));
+       foo_strlcpy(human_player_roster.player[1].name, localeText[1], sizeof(human_player_roster.player[1].name));
    }
    if(strlen(human_player_roster.player[0].name) <1) {
-       strcpy(human_player_roster.player[0].name,localeText[0]);
-       strcpy(human_player_roster.player[0].name,localeText[0]);
+       foo_strlcpy(human_player_roster.player[0].name, localeText[0], sizeof(human_player_roster.player[0].name));
+       foo_strlcpy(human_player_roster.player[0].name, localeText[0], sizeof(human_player_roster.player[0].name));
    }
    /* Initialize history system */
    init_history();

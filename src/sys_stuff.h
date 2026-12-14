@@ -25,6 +25,8 @@
 #ifndef SYS_STUFF_H
 #define SYS_STUFF_H
 
+
+#include <stddef.h>
 #include "vmath.h"
 
 typedef enum 
@@ -90,7 +92,7 @@ void sdl_exit( void ) ;
 void sys_exit( int code ) ;
 void sys_fullscreen( int fullscr );
 void init_browser(void);
-void get_browser(char *strpointer);
+void get_browser(char *strpointer, size_t size);
 int filecopy(char *filefrom,char *fileto);
 char *replace(char *st, char *orig, char *repl);
 int vsync_supported(void);

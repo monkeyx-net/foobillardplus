@@ -21,6 +21,7 @@
 */
 
 #include <stdio.h>
+#include "strsafe.h"
 #include "glport.h"
 #include "png_loader.h"
 #include "fire.h"
@@ -43,7 +44,7 @@ void init_fire(void) {
     create_png_texbind("firemesh.png", &firemeshtexbind, 3, GL_RGB);
     for (fireindex=0;fireindex<MAX_FIRE_TEXTURES;fireindex++) {
        fprintf(stderr,"Create fire no: %i of 14\n",fireindex);
-    	  sprintf(firename,"fire%i.png",fireindex);
+    	  snprintf(firename, sizeof(firename),"fire%i.png",fireindex);
     	  create_png_texbind(firename, &firetexbind[fireindex], 3, GL_RGB);
        fire_id[fireindex] = glGenLists(1);
        glNewList(fire_id[fireindex], GL_COMPILE);

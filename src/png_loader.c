@@ -32,6 +32,7 @@
 #else
 #endif
 #include <math.h>
+#include "strsafe.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include "glport.h"
@@ -157,11 +158,11 @@ void Snapshot(int width, int height)
 
     /* create file */
 
-    get_history(file_name);
+    get_history(file_name, sizeof(file_name));
     mkdir(file_name);  // every time is not a problem
 
-    sprintf(randomname,"/screen-%i.bmp",rand());
-    strcat(file_name,randomname);
+    snprintf(randomname, sizeof(randomname),"/screen-%i.bmp",rand());
+    foo_strlcat(file_name, randomname, sizeof(file_name));
 
 	   temp = SDL_CreateRGBSurface(SDL_SWSURFACE, width, height, 24, 0x000000FF, 0x0000FF00, 0x00FF0000, 0);
 	   if (temp == NULL) return;
@@ -192,14 +193,14 @@ void Snapshot(int width, int height)
     png_bytep *row_pointers;
 
     /* create file */
-	   get_history(file_name);
+	   get_history(file_name, sizeof(file_name));
 #ifdef USE_WIN
     mkdir(file_name);  // every time is not a problem
 #else
     mkdir(file_name,0777);  // every time is not a problem
 #endif
-    sprintf(randomname,"/screen-%i.png",rand());
-    strcat(file_name,randomname);
+    snprintf(randomname, sizeof(randomname),"/screen-%i.png",rand());
+    foo_strlcat(file_name, randomname, sizeof(file_name));
 
     if((fp = fopen(file_name, "wb"))==NULL) {
        error_print("[write_png_file] File %s could not be opened for writing", file_name);

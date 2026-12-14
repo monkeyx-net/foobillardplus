@@ -23,6 +23,7 @@
 */
 
 #include "menu.h"
+#include "strsafe.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,7 +58,7 @@ unsigned int n1,n2,n3,n4;
   if(sscanf(ip_str,"%u.%u.%u.%u", &n1, &n2, &n3, &n4) != 4) return 0;
   if((n1 != 0) && (n1 <= 255) && (n2 <= 255) && (n3 <= 255) && (n4 <= 255)) {
      char buf[64];
-     sprintf(buf,"%u.%u.%u.%u",n1,n2,n3,n4);
+     snprintf(buf, sizeof(buf),"%u.%u.%u.%u",n1,n2,n3,n4);
      if(strcmp(buf,ip_str)) return 0;
      return 1;
   }
@@ -106,7 +107,7 @@ void menu_add_submenu( menuType * menu, char * text, menuType * submenu, int sho
     //fprintf(stderr,"menu_add_submenu:\n");
     if(menu->nr<MAX_MENU_ENTRY_NUM){
         menu->entry[menu->nr].type     = ENTRY_TYPE_SUBMENU;
-        strcpy( menu->entry[menu->nr].text, text);
+        foo_strlcpy(menu->entry[menu->nr].text, text, sizeof(menu->entry[menu->nr].text));
         menu->entry[menu->nr].settingtext[0] = 0;
         menu->entry[menu->nr].submenu  = submenu;
         menu->entry[menu->nr].text_obj = (textObj *)0;
@@ -122,7 +123,7 @@ void menu_add_submenu( menuType * menu, char * text, menuType * submenu, int sho
             submenu->parent_entry = &(menu->entry[menu->nr]);
         }
         if(show_subsetting && subtext!=NULL) {
-            strcpy( menu->entry[menu->nr].settingtext, subtext);
+            foo_strlcpy(menu->entry[menu->nr].settingtext, subtext, sizeof(menu->entry[menu->nr].settingtext));
         }
         menu->nr++;
     } else {
@@ -139,7 +140,7 @@ void menu_add_entry( menuType * menu, char * text, int id, char * help_line )
     //fprintf(stderr,"menu_add_entry:\n");
     if(menu->nr<MAX_MENU_ENTRY_NUM){
         menu->entry[menu->nr].type     = ENTRY_TYPE_ID;
-        strcpy( menu->entry[menu->nr].text, text );
+        foo_strlcpy(menu->entry[menu->nr].text, text, sizeof(menu->entry[menu->nr].text));
         menu->entry[menu->nr].settingtext[0] = 0;
         menu->entry[menu->nr].id       = id;
         menu->entry[menu->nr].text_obj = (textObj *)0;
@@ -163,7 +164,7 @@ void menu_add_arg_entry( menuType * menu, char * text, int id, void * arg, char 
     //fprintf(stderr,"menu_add_arg_entry:\n");
     if(menu->nr<MAX_MENU_ENTRY_NUM){
         menu->entry[menu->nr].type     = ENTRY_TYPE_ID;
-        strcpy( menu->entry[menu->nr].text, text );
+        foo_strlcpy(menu->entry[menu->nr].text, text, sizeof(menu->entry[menu->nr].text));
         menu->entry[menu->nr].settingtext[0] = 0;
         menu->entry[menu->nr].id       = id;
         menu->entry[menu->nr].text_obj = (textObj *)0;
@@ -188,7 +189,7 @@ void menu_add_value_entry( menuType * menu, char * text, int id, VMfloat value, 
     if(menu->nr<MAX_MENU_ENTRY_NUM){
 
         menu->entry[menu->nr].type     = ENTRY_TYPE_ID;
-        strcpy( menu->entry[menu->nr].text, text );
+        foo_strlcpy(menu->entry[menu->nr].text, text, sizeof(menu->entry[menu->nr].text));
         menu->entry[menu->nr].settingtext[0] = 0;
         menu->entry[menu->nr].id       = id;
         menu->entry[menu->nr].text_obj = (textObj *)0;
@@ -212,7 +213,7 @@ void menu_add_textfield( menuType * menu, char * text, int id, int fixedlen, int
     //fprintf(stderr,"menu_add_arg_entry:\n");
     if(menu->nr<MAX_MENU_ENTRY_NUM){
         menu->entry[menu->nr].type     = ENTRY_TYPE_TEXTFIELD;
-        strcpy( menu->entry[menu->nr].text, text );
+        foo_strlcpy(menu->entry[menu->nr].text, text, sizeof(menu->entry[menu->nr].text));
         menu->entry[menu->nr].settingtext[0] = 0;
         menu->entry[menu->nr].id       = id;
         menu->entry[menu->nr].text_obj = (textObj *)0;
@@ -242,7 +243,7 @@ void menu_add_exit( menuType * menu, char *text, char * help_line)
     //fprintf(stderr,"menu_add_exit:\n");
     if(menu->nr<MAX_MENU_ENTRY_NUM){
         menu->entry[menu->nr].type = ENTRY_TYPE_EXIT;
-        strcpy( menu->entry[menu->nr].text, text );
+        foo_strlcpy(menu->entry[menu->nr].text, text, sizeof(menu->entry[menu->nr].text));
         menu->entry[menu->nr].settingtext[0] = 0;
         menu->entry[menu->nr].text_obj = (textObj *)0;
         menu->entry[menu->nr].help_line = help_line;
@@ -263,10 +264,10 @@ void menu_add_exit( menuType * menu, char *text, char * help_line)
 void menu_entry_set_settingtext( menuEntry * entry, char * text )
 {
     char str[1024];
-    strcpy( entry->settingtext, text );
+    foo_strlcpy(entry->settingtext, text, sizeof(entry->settingtext));
     if( entry->text_obj != (textObj *)0 ){
         if( entry->show_subsetting && entry->settingtext[0]!=0 ){
-            sprintf(str,"%s : %s",entry->text,entry->settingtext);
+            snprintf(str, sizeof(str),"%s : %s",entry->text,entry->settingtext);
             textObj_setText( entry->text_obj, str );
         } else {
             textObj_setText( entry->text_obj, text );
@@ -285,7 +286,7 @@ void menu_create_textobj( menuEntry * entry )
 
 
         if( entry->show_subsetting && entry->settingtext[0]!=0 ){
-            sprintf(str,"%s : %s",entry->text,entry->settingtext);
+            snprintf(str, sizeof(str),"%s : %s",entry->text,entry->settingtext);
             entry->text_obj = textObj_new( str, entry->fontname, entry->fontsize );
         } else {
             entry->text_obj = textObj_new( entry->text, entry->fontname, entry->fontsize );
@@ -457,8 +458,7 @@ void menu_choose(menuType ** menu)
             sys_fullscreen(1);
             SDL_Delay(20);
 #endif
-            strcpy((*menu)->entry[(*menu)->select_index].text,
-                   (*menu)->entry[(*menu)->select_index].text_obj->str);
+            foo_strlcpy((*menu)->entry[(*menu)->select_index].text, (*menu)->entry[(*menu)->select_index].text_obj->str, sizeof((*menu)->entry[(*menu)->select_index].text));
             /* give the entered string as arg */
             (*menu)->entry[(*menu)->select_index].arg = (void *)&((*menu)->entry[(*menu)->select_index].text[(*menu)->entry[(*menu)->select_index].fixedlen]);
             //fprintf(stderr,"printing arg:\n");
@@ -924,7 +924,7 @@ void init_menu(void)
     i=0;
     for( j=0 ; j<menu_num && i<mode_num ; j++ ){
        if(mode_num!=0) do {
-            sprintf( str, "%dx%d", modes[i].w, modes[i].h );
+            snprintf(str, sizeof(str), "%dx%d", modes[i].w, modes[i].h );
             //fprintf(stderr, "%dx%d\n", modes[i].w, modes[i].h );
             menu_add_arg_entry(videomode_menus[j], str, MENU_ID_VIDMODE, (void *)&modes[i],NULL);
             i++;
@@ -1294,13 +1294,13 @@ void init_menu(void)
 
     network_host8_menu = menu_new( menu_cb );
     //P1 Name:
-    sprintf(str,localeText[122],player[0].name);
+    snprintf(str, sizeof(str),localeText[122],player[0].name);
     menu_add_textfield( network_host8_menu, str, MENU_ID_PLAYER1_NAME, utf8count(localeText[122])-2,KEY_TYPE_MIXED,1,0,15,localeText[344]);
     //P2 Name:
-    sprintf(str,localeText[123],player[1].name);
+    snprintf(str, sizeof(str),localeText[123],player[1].name);
     menu_add_textfield( network_host8_menu, str, MENU_ID_PLAYER2_NAME, utf8count(localeText[123])-2,KEY_TYPE_MIXED,1,0,15,localeText[345]);
     //Port:
-    sprintf(str,localeText[124],options_net_portnum);
+    snprintf(str, sizeof(str),localeText[124],options_net_portnum);
     menu_add_textfield( network_host8_menu, str, MENU_ID_NETWORK_PORTNUM, utf8count(localeText[124])-2,KEY_TYPE_NUM,1024,65535,5,localeText[346]);
     //Start Game
     menu_add_entry (network_host8_menu, localeText[125], MENU_ID_NETWORK_HOST8,localeText[347]);
@@ -1312,10 +1312,10 @@ void init_menu(void)
     */
     network_join8_menu = menu_new( menu_cb );
     //Port:
-    sprintf(str,localeText[124],options_net_portnum);
+    snprintf(str, sizeof(str),localeText[124],options_net_portnum);
     menu_add_textfield( network_join8_menu, str, MENU_ID_NETWORK_PORTNUM, utf8count(localeText[124])-2,KEY_TYPE_NUM,1024,65535,5,localeText[346]);
     //IP:
-    sprintf(str,localeText[126],options_net_hostname);
+    snprintf(str, sizeof(str),localeText[126],options_net_hostname);
     menu_add_textfield( network_join8_menu, str, MENU_ID_NETWORK_IP, 4,KEY_TYPE_NETADDRESS,0,0,15,localeText[348]);
     //Start Game
     menu_add_entry (network_join8_menu, localeText[125], MENU_ID_NETWORK_JOIN,localeText[349]);
@@ -1362,13 +1362,13 @@ void init_menu(void)
 #ifdef NETWORKING
     network_host9_menu = menu_new( menu_cb );
     //P1 Name:
-    sprintf(str,localeText[122],player[0].name);
+    snprintf(str, sizeof(str),localeText[122],player[0].name);
     menu_add_textfield( network_host9_menu, str, MENU_ID_PLAYER1_NAME, utf8count(localeText[122])-2,KEY_TYPE_MIXED,1,0,15,localeText[344]);
     //P2 Name:
-    sprintf(str,localeText[123],player[1].name);
+    snprintf(str, sizeof(str),localeText[123],player[1].name);
     menu_add_textfield( network_host9_menu, str, MENU_ID_PLAYER2_NAME, utf8count(localeText[123])-2, KEY_TYPE_MIXED,1,0,15,localeText[345]);
     //Port:
-    sprintf(str,localeText[124],options_net_portnum);
+    snprintf(str, sizeof(str),localeText[124],options_net_portnum);
     menu_add_textfield( network_host9_menu, str, MENU_ID_NETWORK_PORTNUM, utf8count(localeText[124])-2,KEY_TYPE_NUM,1024,65535,5,localeText[346]);
     //Start Game
     menu_add_entry (network_host9_menu, localeText[125], MENU_ID_NETWORK_HOST9,localeText[347]);
@@ -1380,10 +1380,10 @@ void init_menu(void)
     */
     network_join9_menu = menu_new( menu_cb );
     //Port:
-    sprintf(str,localeText[124],options_net_portnum);
+    snprintf(str, sizeof(str),localeText[124],options_net_portnum);
     menu_add_textfield( network_join9_menu, str, MENU_ID_NETWORK_PORTNUM, utf8count(localeText[124])-2,KEY_TYPE_NUM,1024,65535,5,localeText[346]);
     //IP:
-    sprintf(str,localeText[126],options_net_hostname);
+    snprintf(str, sizeof(str),localeText[126],options_net_hostname);
     menu_add_textfield( network_join9_menu, str, MENU_ID_NETWORK_IP, 4,KEY_TYPE_NETADDRESS,0,0,15,localeText[348]);
     //Start Game
     menu_add_entry (network_join9_menu, localeText[125], MENU_ID_NETWORK_JOIN,localeText[349]);
@@ -1429,13 +1429,13 @@ void init_menu(void)
 #ifdef NETWORKING
     network_hostcarambol_menu = menu_new( menu_cb );
     //P1 Name:
-    sprintf(str,localeText[122],player[0].name);
+    snprintf(str, sizeof(str),localeText[122],player[0].name);
     menu_add_textfield( network_hostcarambol_menu, str, MENU_ID_PLAYER1_NAME, utf8count(localeText[122])-2,KEY_TYPE_MIXED,1,0,15,localeText[344]);
     //P2 Name:
-    sprintf(str,localeText[123],player[1].name);
+    snprintf(str, sizeof(str),localeText[123],player[1].name);
     menu_add_textfield( network_hostcarambol_menu, str, MENU_ID_PLAYER2_NAME, utf8count(localeText[123])-2,KEY_TYPE_MIXED,1,0,15,localeText[345]);
     //Port:
-    sprintf(str,localeText[124],options_net_portnum);
+    snprintf(str, sizeof(str),localeText[124],options_net_portnum);
     menu_add_textfield( network_hostcarambol_menu, str, MENU_ID_NETWORK_PORTNUM, utf8count(localeText[124])-2,KEY_TYPE_NUM,1024,65535,5,localeText[346]);
     //Start Game
     menu_add_entry (network_hostcarambol_menu, localeText[125], MENU_ID_NETWORK_HOSTC,localeText[347]);
@@ -1447,10 +1447,10 @@ void init_menu(void)
     */
     network_joincarambol_menu = menu_new( menu_cb );
     //Port:
-    sprintf(str,localeText[124],options_net_portnum);
+    snprintf(str, sizeof(str),localeText[124],options_net_portnum);
     menu_add_textfield( network_joincarambol_menu, str, MENU_ID_NETWORK_PORTNUM, utf8count(localeText[124])-2,KEY_TYPE_NUM,1024,65535,5,localeText[346]);
     //IP:
-    sprintf(str,localeText[126],options_net_hostname);
+    snprintf(str, sizeof(str),localeText[126],options_net_hostname);
     menu_add_textfield( network_joincarambol_menu, str, MENU_ID_NETWORK_IP, 4,KEY_TYPE_NETADDRESS,0,0,15,localeText[348]);
     //Start Game
     menu_add_entry (network_joincarambol_menu, localeText[125], MENU_ID_NETWORK_JOIN,localeText[349]);
@@ -1478,7 +1478,7 @@ void init_menu(void)
     */
     carambol_menu = menu_new( menu_cb );
     //Points for winning options
-    sprintf(str,localeText[213],options_maxp_carambol);
+    snprintf(str, sizeof(str),localeText[213],options_maxp_carambol);
     menu_add_textfield( carambol_menu, str, MENU_ID_MAXP_CARAMBOL, utf8count(localeText[213])-2,KEY_TYPE_NUM,1,100,3,localeText[358]);
     //One Player
     menu_add_entry(carambol_menu, localeText[212], MENU_ID_GAMETYPE_CARAMBOL,localeText[354]);
@@ -1499,13 +1499,13 @@ void init_menu(void)
 #ifdef NETWORKING
     network_hostsnooker_menu = menu_new( menu_cb );
     //P1 Name:
-    sprintf(str,localeText[122],player[0].name);
+    snprintf(str, sizeof(str),localeText[122],player[0].name);
     menu_add_textfield( network_hostsnooker_menu, str, MENU_ID_PLAYER1_NAME, utf8count(localeText[122])-2,KEY_TYPE_MIXED,1,0,15,localeText[344]);
     //P2 Name:
-    sprintf(str,localeText[123],player[1].name);
+    snprintf(str, sizeof(str),localeText[123],player[1].name);
     menu_add_textfield( network_hostsnooker_menu, str, MENU_ID_PLAYER2_NAME, utf8count(localeText[123])-2,KEY_TYPE_MIXED,1,0,15,localeText[345]);
     //Port:
-    sprintf(str,localeText[124],options_net_portnum);
+    snprintf(str, sizeof(str),localeText[124],options_net_portnum);
     menu_add_textfield( network_hostsnooker_menu, str, MENU_ID_NETWORK_PORTNUM, utf8count(localeText[124])-2,KEY_TYPE_NUM,1024,65535,5,localeText[346]);
     //Start Game
     menu_add_entry (network_hostsnooker_menu, localeText[125], MENU_ID_NETWORK_HOSTS,localeText[347]);
@@ -1517,10 +1517,10 @@ void init_menu(void)
     */
     network_joinsnooker_menu = menu_new( menu_cb );
     //Port:
-    sprintf(str,localeText[124],options_net_portnum);
+    snprintf(str, sizeof(str),localeText[124],options_net_portnum);
     menu_add_textfield( network_joinsnooker_menu, str, MENU_ID_NETWORK_PORTNUM, utf8count(localeText[124])-2,KEY_TYPE_NUM,1024,65535,5,localeText[346]);
     //IP:
-    sprintf(str,localeText[126],options_net_hostname);
+    snprintf(str, sizeof(str),localeText[126],options_net_hostname);
     menu_add_textfield( network_joinsnooker_menu, str, MENU_ID_NETWORK_IP, 4,KEY_TYPE_NETADDRESS,0,0,15,localeText[348]);
     //Start Game
     menu_add_entry (network_joinsnooker_menu, localeText[125], MENU_ID_NETWORK_JOIN,localeText[349]);
@@ -1693,7 +1693,7 @@ void init_menu(void)
     menu_add_submenu(view_menu, localeText[215], avatar_menu, 1, localeText[65-options_avatar_on],localeText[379]);
 #ifndef USE_WIN
     //Default Browser for Manual (only Linux)
-    sprintf(str,localeText[19],options_browser);
+    snprintf(str, sizeof(str),localeText[19],options_browser);
     menu_add_textfield( view_menu, str, MENU_ID_BROWSER, utf8count(localeText[19])-2,KEY_TYPE_MIXED,1,0,15,localeText[380]);
 #endif
     //< back
@@ -1708,7 +1708,7 @@ void init_menu(void)
       //in case of more options
       for(maxi=0.0;maxi<(options_maxanisotrop+1.0f) && maxi<9.0f;maxi+=1.0f) {
          //Value %01.0f and max = 8
-         sprintf(str,localeText[232],maxi);
+         snprintf(str, sizeof(str),localeText[232],maxi);
          menu_add_value_entry(anisotrop_menu, str, MENU_ID_ANISOTROP, maxi,NULL);
       }
       //< back
@@ -1825,7 +1825,7 @@ void init_menu(void)
     */
     player1_menu = menu_new( menu_cb );
     //P1 Name:
-    sprintf(str,localeText[122],player[0].name);
+    snprintf(str, sizeof(str),localeText[122],player[0].name);
     menu_add_textfield( player1_menu, str, MENU_ID_PLAYER1_NAME, utf8count(localeText[122])-2,KEY_TYPE_MIXED,1,0,15,localeText[344]);
     //P1 Type
     menu_add_submenu (player1_menu, localeText[146],  player1_type_menu, 1, localeText[56-player[0].is_AI],localeText[396]);
@@ -1855,7 +1855,7 @@ void init_menu(void)
     */
     player2_menu = menu_new( menu_cb );
     //P2 Name:
-    sprintf(str,localeText[123],player[1].name);
+    snprintf(str, sizeof(str),localeText[123],player[1].name);
     menu_add_textfield( player2_menu, str,  MENU_ID_PLAYER2_NAME, utf8count(localeText[123])-2,KEY_TYPE_MIXED,1,0,15,localeText[345]);
     //"P2 Type
     menu_add_submenu (player2_menu, localeText[117],  player2_type_menu, 1, localeText[56-player[1].is_AI],localeText[396]);

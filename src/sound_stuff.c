@@ -26,6 +26,7 @@
    #include <windows.h>
 #endif
 #include "options.h"
+#include "strsafe.h"
 #include "sys_stuff.h"
 
 #include <SDL2/SDL.h>
@@ -97,13 +98,14 @@ int strsound ( char s1[] )
 {
    int i = 0;
    char s[10];
-   if(strlen(s1) > 4) {
-      strcpy(s,&s[strlen(s)-4]);
+   size_t len = strlen(s1);
+   if(len > 4) {
+      foo_strlcpy(s, &s1[len-4], sizeof(s));
       while (s[i]) {
-         s[i] = toupper(s[i]);
+         s[i] = toupper((unsigned char)s[i]);
          ++i;
       }
- 	    if(strcmp(s,".MP3") || strcmp(s,".OGG")) {
+ 	    if(!strcmp(s,".MP3") || !strcmp(s,".OGG")) {
          return(1);
  	    }
    }
@@ -156,7 +158,7 @@ void PlayNextSong (void) {
 	     if(++actualsong >= songs) {
 	   	   actualsong = 0;
 	     }
-	     sprintf(playfile,"music/%s",musicfile[shufflesong[actualsong]]);
+	     snprintf(playfile, sizeof(playfile),"music/%s",musicfile[shufflesong[actualsong]]);
       if(!(music = Mix_LoadMUS(playfile))) {
          //fprintf(stderr,"background-music %s failed. Goto next one.\n",musicfile[shufflesong[actualsong]]);
          give_up ++;
@@ -207,8 +209,12 @@ void init_sound(void)
     fseek(f, 0L, SEEK_END);
     ball_ball_snd.len = ftell(f)+1;
     fseek(f, 0L, SEEK_SET);
-    ball_ball_snd.data = malloc(ball_ball_snd.len);
-    fread(&ball_ball_snd.data[0], 1, ball_ball_snd.len,f );
+    ball_ball_snd.data = calloc(1, ball_ball_snd.len);
+    if(ball_ball_snd.data == NULL ||
+       fread(&ball_ball_snd.data[0], 1, ball_ball_snd.len - 1, f) != (size_t)(ball_ball_snd.len - 1)) {
+        error_print("Couldn't read ball_ball.raw. Terminating!",NULL);
+        sys_exit(1);
+    }
     fclose(f);
 
     // Manipulate the ballsounds a little bit (for better sound)
@@ -280,14 +286,14 @@ void init_sound(void)
     	 	 i = 0;
    	    while ((dp = readdir(d))!= NULL && i <= 500) {
    	    	 if(strsound(dp->d_name)) {
-   	    	 	  strcpy(musicfile[i++],dp->d_name);
+   	    	 	  foo_strlcpy(musicfile[i++], dp->d_name, sizeof(musicfile[i++]));
    		        //fprintf(stderr,"%s\n", musicfile[i-1]);
    	    	 }
    	    }
    	    closedir(d);
    	    if(i>0) { //music to play
           if(i == 1) { // only one song, so play forever
-          	sprintf(playfile,"music/%s",musicfile[0]);
+          	snprintf(playfile, sizeof(playfile),"music/%s",musicfile[0]);
           	if((music = Mix_LoadMUS(playfile))) {
           		  Mix_FadeInMusic(music,-1,4000);
           		  Mix_VolumeMusic(options_mus_volume);

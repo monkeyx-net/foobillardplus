@@ -118,13 +118,13 @@ void initlookup_sqrt_table(void) {
  ***********************************************************************/
 
 inline float fastsqrt(float n) {
-
-  if (FP_BITS(n) == 0)
-    return 0.0;                 // check for square root of 0
-
-  FP_BITS(n) = fast_sqrt_table[(FP_BITS(n) >> 8) & 0xFFFF] | ((((FP_BITS(n) - 0x3F800000) >> 1) + 0x3F800000) & 0x7F800000);
-
-  return n;
+  /* type punning through a union keeps this valid under strict aliasing */
+  FastSqrtUnion u;
+  u.f = n;
+  if (u.i == 0)
+    return 0.0f;                 // check for square root of 0
+  u.i = fast_sqrt_table[(u.i >> 8) & 0xFFFF] | ((((u.i - 0x3F800000) >> 1) + 0x3F800000) & 0x7F800000);
+  return u.f;
 }
 
 

@@ -25,6 +25,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "options.h"
+#include "strsafe.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -70,13 +71,16 @@ SDL_Surface * vid_surface = NULL;
 char *replace(char *st, char *orig, char *repl) {
   static char buffer[2048];
   char *ch;
+  size_t pre;
   if (!(ch = strstr(st, orig)))
    return st;
-  strncpy(buffer, st, ch-st);
-  buffer[ch-st] = 0;
-  sprintf(buffer+(ch-st), "%s%s", repl, ch+strlen(orig));
+  pre = (size_t)(ch - st);
+  if (pre >= sizeof(buffer)) pre = sizeof(buffer) - 1;
+  memcpy(buffer, st, pre);
+  buffer[pre] = 0;
+  snprintf(buffer + pre, sizeof(buffer) - pre, "%s%s", repl, ch + strlen(orig));
   return buffer;
-  }
+}
 
 /***************************************************
  *          Split a string with delimeter          *
@@ -122,7 +126,7 @@ int get_dialogprog(void) {
         fprintf(stderr, "PATH environment variable not set\n");
         return(-1);
     }
-    strcpy(path, env_path);
+    foo_strlcpy(path, env_path, sizeof(path));
     fprintf(stderr,"Check for Dialog-Program\n");
       // extract every path and check for zenity or kdialog
       sp = split(path, ':');
@@ -193,7 +197,9 @@ void error_print(char *error_message, char *error_extend) {
     // display a dialog window only if fullscreen is not active
     if(dialog>=0 && dialog < 2 && !sys_get_fullscreen()) {
 	snprintf(newmessage,sizeof(newmessage),dialog_prog[dialog],message);
-	system(newmessage);
+	if(system(newmessage) != 0) {
+	  fprintf(stderr,"%s\n",message);
+	}
     }
 #endif
 #endif
@@ -254,12 +260,12 @@ void init_browser(void) {
   if((cp = strrchr(browser,'\\'))) { //extract the program name from path
     cp[0] = 0;
   }
-  strcat(browser,"\\data\\");
+  foo_strlcat(browser, "\\data\\", sizeof(browser));
 #else
   if(!strcmp(options_browser,"browser")) {
-    strcpy(options_browser,"./browser.sh");
+    foo_strlcpy(options_browser, "./browser.sh", sizeof(options_browser));
   }
-  sprintf(browser,"%s file://",options_browser);
+  snprintf(browser, sizeof(browser),"%s file://",options_browser);
 #endif
 }
 
@@ -268,8 +274,8 @@ void init_browser(void) {
  *                    string length minimum 256                        *
  ***********************************************************************/
 
-void get_browser(char *strpointer) {
-	 strcpy(strpointer,browser);
+void get_browser(char *strpointer, size_t size) {
+	 foo_strlcpy(strpointer, browser, size);
 }
 
 /***********************************************************************

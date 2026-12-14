@@ -26,6 +26,7 @@
    #include <windows.h>
 #endif
 #include <math.h>
+#include "strsafe.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -526,7 +527,7 @@ void create_balltex( int nr, int * w, int * h, int * depth, char ** data)
 
     /* number */
     if(nr!=0){
-        sprintf(str,"%d",nr);
+        snprintf(str, sizeof(str),"%d",nr);
         getStringPixmapFT(str, options_ball_fontname, 75, &nrdata, &dw, &dh, &width, &height);
         xmin=dw;
         ymin=dh;

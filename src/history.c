@@ -23,6 +23,7 @@
 // don't use functions of history unless the language is initialized!
 
 #include <stdio.h>
+#include "strsafe.h"
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
@@ -70,8 +71,8 @@ int history_free(void) {
  *                    string length minimum 256                        *
  ***********************************************************************/
 
-void get_history(char *strpointer) {
-	 strcpy(strpointer,file_name);
+void get_history(char *strpointer, size_t size) {
+	 foo_strlcpy(strpointer, file_name, size);
 }
 
 /***********************************************************************
@@ -82,7 +83,7 @@ int check_xml(char *filecheck) {
 
 	  char file[1024];
 
-	  sprintf(file,"%s/html/%s",file_name,filecheck);
+	  snprintf(file, sizeof(file),"%s/html/%s",file_name,filecheck);
       return(file_exists(file));
 }
 
@@ -94,7 +95,7 @@ void show_history(char * historyfile) {
 	  char workstring[2048];
 	  // build the browser call string
 #ifdef __APPLE__
-	  sprintf(workstring,"%s/html/%s",file_name,historyfile);
+	  snprintf(workstring, sizeof(workstring),"%s/html/%s",file_name,historyfile);
 
 	  void open_file_with_browser_mac(char *file);
 
@@ -102,11 +103,11 @@ void show_history(char * historyfile) {
 #else
 
 #ifdef USE_WIN
-	  sprintf(workstring,"%s/html/%s",file_name,historyfile);
+	  snprintf(workstring, sizeof(workstring),"%s/html/%s",file_name,historyfile);
 #else
 	  char callstring[1024];
-	  get_browser(callstring);
-	  sprintf(workstring," %s%s/html/%s",callstring,file_name,historyfile);
+	  get_browser(callstring, sizeof(callstring));
+	  snprintf(workstring, sizeof(workstring)," %s%s/html/%s",callstring,file_name,historyfile);
 #endif
 	  launch_command(workstring);
 #endif
@@ -125,7 +126,7 @@ void file_tournament_history( struct TournamentState_ * ts, char *winner, enum g
    char historyfile[1024];  // no file with directory should be longer
    char newfile[1024];      // no file with directory should be longer
    char checkstring[2048];  // no entry inside the history-file should be longer
-   char datestring[25];
+   char datestring[64];
    char gameid[200];
    time_t rawtime;
    struct tm * timeinfo;
@@ -142,8 +143,8 @@ void file_tournament_history( struct TournamentState_ * ts, char *winner, enum g
    //fprintf(stderr,"%s\n",datestring);
    if(check_xml("tournament.xml")) {
      // write new history to the file
-     sprintf(historyfile,"%s/html/%s",file_name,"tournament.xml");
-     sprintf(newfile,"%s/html/%s",file_name,"tournament.tmp");
+     snprintf(historyfile, sizeof(historyfile),"%s/html/%s",file_name,"tournament.xml");
+     snprintf(newfile, sizeof(newfile),"%s/html/%s",file_name,"tournament.tmp");
      if((fp=fopen(historyfile,"r"))) {
         if((wfp=fopen(newfile,"w+"))) {
           while(fgets(checkstring, sizeof(checkstring), fp) != NULL) {
@@ -193,7 +194,7 @@ void file_history(char *player1, char *player2, char *winner, int hits, int roun
    char historyfile[1024];  // no file with directory should be longer
    char newfile[1024];      // no file with directory should be longer
    char checkstring[2048];  // no entry inside the history-file should be longer
-  	char datestring[25];
+  	char datestring[64];
    time_t rawtime;
    struct tm * timeinfo;
 
@@ -248,7 +249,7 @@ void parse_history(char *inputfile, char *outputfile) {
   	      while(fgets(checkstring, sizeof(checkstring), fp) != NULL) {
   	      	 for(i=0;i< ARRAYLEN ;i++) {
   	      	 	 buffer=replace(checkstring, parseinput[i], parseoutput[i]);
-	            strcpy(checkstring,buffer);
+	            foo_strlcpy(checkstring, buffer, sizeof(checkstring));
   	      	 }
   	      	 fprintf(wfp,"%s",checkstring);
   	      }
@@ -273,16 +274,16 @@ void init_history(void) {
    int i, checktournament, checkhistory;
 
 #ifdef USE_WIN
-   strcpy(file_name,getenv("USERPROFILE"));
-   strcat(file_name,"/Desktop/foobillardplus-data");
+   foo_strlcpy(file_name, getenv("USERPROFILE"), sizeof(file_name));
+   foo_strlcat(file_name, "/Desktop/foobillardplus-data", sizeof(file_name));
    mkdir(file_name); //build directory every time is not a problem
 #elif defined(__APPLE__)
-   strcpy(file_name,getenv("HOME"));
-   strcat(file_name,"/Library/Application Support/Foobillard++");
+   foo_strlcpy(file_name, getenv("HOME"), sizeof(file_name));
+   foo_strlcat(file_name, "/Library/Application Support/Foobillard++", sizeof(file_name));
    mkdir(file_name,0777); //build directory every time is not a problem
 #else
-   strcpy(file_name,getenv("HOME"));
-   strcat(file_name,"/foobillardplus-data");
+   foo_strlcpy(file_name, getenv("HOME"), sizeof(file_name));
+   foo_strlcat(file_name, "/foobillardplus-data", sizeof(file_name));
    mkdir(file_name,0777); //build directory every time is not a problem
 #endif
    checktournament = check_xml("tournament.xml");
@@ -291,39 +292,43 @@ void init_history(void) {
    	  //only build, if no xml-file is there
    	  //fprintf(stderr,"Call only one time\n");
 #ifdef USE_WIN
-      sprintf(directorycheck,"%s/html",file_name);
+      snprintf(directorycheck, sizeof(directorycheck),"%s/html",file_name);
       mkdir(directorycheck);
-      sprintf(directorycheck1,"%s/html/images",file_name);
+      snprintf(directorycheck1, sizeof(directorycheck1),"%s/html/images",file_name);
       mkdir(directorycheck1);
 #else
-      sprintf(directorycheck,"%s/html",file_name);
+      snprintf(directorycheck, sizeof(directorycheck),"%s/html",file_name);
       mkdir(directorycheck,0777);
-      sprintf(directorycheck1,"%s/html/images",file_name);
+      snprintf(directorycheck1, sizeof(directorycheck1),"%s/html/images",file_name);
       mkdir(directorycheck1,0777);
 #endif
       if(!chdir("html") ) {
       	if(!checkhistory) {
-         sprintf(copy_file,"%s/%s",directorycheck,"history.xsl");
+         snprintf(copy_file, sizeof(copy_file),"%s/%s",directorycheck,"history.xsl");
          filecopy("history.xsl",copy_file);
-         sprintf(copy_file,"%s/%s",directorycheck,"history.xml");
+         snprintf(copy_file, sizeof(copy_file),"%s/%s",directorycheck,"history.xml");
          parse_history("history.xml",copy_file);
       	}
       	if(!checktournament) {
-         sprintf(copy_file,"%s/%s",directorycheck,"tournament.xsl");
+         snprintf(copy_file, sizeof(copy_file),"%s/%s",directorycheck,"tournament.xsl");
          filecopy("tournament.xsl",copy_file);
-         sprintf(copy_file,"%s/%s",directorycheck,"tournament.xml");
+         snprintf(copy_file, sizeof(copy_file),"%s/%s",directorycheck,"tournament.xml");
          parse_history("tournament.xml",copy_file);
       	}
-         sprintf(copy_file,"%s/%s",directorycheck,"styles.css");
+         snprintf(copy_file, sizeof(copy_file),"%s/%s",directorycheck,"styles.css");
          filecopy("styles.css",copy_file);
          if(!chdir("images")) {
          	for(i=0;i< ARRAYLEN ;i++) {
-            sprintf(copy_file,"%s/%s",directorycheck1,filenames[i]);
+            snprintf(copy_file, sizeof(copy_file),"%s/%s",directorycheck1,filenames[i]);
             filecopy(filenames[i],copy_file);
          	}
-            chdir("../..");
+            if(chdir("../..")) {
+              fprintf(stderr,"history: cannot change back to the data directory\n");
+            }
          } else {
-         	chdir("..");
+         	if(chdir("..")) {
+         	  fprintf(stderr,"history: cannot change back to the data directory\n");
+         	}
          }
       }
     }

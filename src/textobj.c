@@ -23,6 +23,7 @@
 */
 
 #include <stdlib.h>
+#include "strsafe.h"
 #include "glport.h"
 #include <stdio.h>
 #include <string.h>
@@ -91,8 +92,8 @@ textObj * textObj_new(char * str, char * fontname, int height )
     obj->height=height;
     obj->depth3D=0.0;  /* for toggling to 3D */
     obj->is_3D=0;
-    strcpy(obj->str,str);
-    strcpy(obj->fontname,fontname);
+    foo_strlcpy(obj->str, str, sizeof(obj->str));
+    foo_strlcpy(obj->fontname, fontname, sizeof(obj->fontname));
     create_string_quad( obj->str, obj->fontname, obj->height, &(obj->quad_id), &(obj->tex_id), &(obj->quad_w), &(obj->quad_h) );
     return obj;
 }
@@ -106,8 +107,8 @@ textObj * textObj3D_new(char * str, char * fontname, VMfloat height, VMfloat dep
     obj->height=height;
     obj->depth3D=depth;
     obj->is_3D=1;
-    strcpy(obj->str,str);
-    strcpy(obj->fontname,fontname);
+    foo_strlcpy(obj->str, str, sizeof(obj->str));
+    foo_strlcpy(obj->fontname, fontname, sizeof(obj->fontname));
     obj->obj3D_id=getStringGLListFT( obj->str, obj->fontname, obj->height, obj->depth3D, &(obj->obj3D_w), &(obj->obj3D_h) );
     return obj;
 }
@@ -128,14 +129,14 @@ void textObj_setText( textObj * obj, char * str )
                 glDeleteTextures( 1, (GLuint *)&(obj->tex_id) );
             //fprintf(stderr,"textObj_setText 0.75\n");
             obj->tex_id=0;
-            strcpy(obj->str,str);
+            foo_strlcpy(obj->str, str, sizeof(obj->str));
             //fprintf(stderr,"textObj_setText 1\n");
             create_string_quad( obj->str, obj->fontname, obj->height, &(obj->quad_id), &(obj->tex_id), &(obj->quad_w), &(obj->quad_h) );
             //fprintf(stderr,"textObj_setText 2\n");
         } else {
             glDeleteLists( obj->obj3D_id, 1 );
             obj->obj3D_id=0;
-            strcpy(obj->str,str);
+            foo_strlcpy(obj->str, str, sizeof(obj->str));
             obj->obj3D_id=getStringGLListFT( obj->str, obj->fontname, obj->height, obj->depth3D, &(obj->obj3D_w), &(obj->obj3D_h) );
         }
     }
@@ -147,7 +148,7 @@ void textObj_delete_last( textObj * obj )
 {
     char str[256];
     int slen;
-    strcpy(str,obj->str);
+    foo_strlcpy(str, obj->str, sizeof(str));
     slen = strlen(str);
     str[slen-1]=0;
     textObj_setText(obj,str);
@@ -159,7 +160,7 @@ void textObj_append_char( textObj * obj, int c )
 {
     char str[256];
     int slen;
-    strcpy(str,obj->str);
+    foo_strlcpy(str, obj->str, sizeof(str));
     slen = strlen(str);
     str[slen+1]=0;
     str[slen]=c;
@@ -175,12 +176,12 @@ void textObj_setFont( textObj * obj, char * fontname )
         obj->quad_id=0;
         glDeleteTextures( 1, (GLuint *)&(obj->tex_id) );
         obj->tex_id=0;
-        strcpy(obj->fontname,fontname);
+        foo_strlcpy(obj->fontname, fontname, sizeof(obj->fontname));
         create_string_quad( obj->str, obj->fontname, obj->height, &(obj->quad_id), &(obj->tex_id), &(obj->quad_w), &(obj->quad_h) );
     } else {
         glDeleteLists( obj->obj3D_id, 1 );
         obj->obj3D_id=0;
-        strcpy(obj->fontname,fontname);
+        foo_strlcpy(obj->fontname, fontname, sizeof(obj->fontname));
         obj->obj3D_id=getStringGLListFT( obj->str, obj->fontname, obj->height, obj->depth3D, &(obj->obj3D_w), &(obj->obj3D_h) );
     }
 }

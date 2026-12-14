@@ -23,6 +23,7 @@
 */
 
 #include <stdio.h>
+#include "strsafe.h"
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
@@ -260,11 +261,11 @@ void evaluate_last_move_8ball( struct Player * player, int * pact_player, BallsT
         if(!winner) {
            if(strlen(player[act_player].name) > 0) {
               //player %s court
-              sprintf(statusstr,localeText[192],player[act_player].name);
+              snprintf(statusstr, sizeof(statusstr),localeText[192],player[act_player].name);
               concatworkstring(statusstr);
            } else {
               //player %d court
-              sprintf(statusstr,localeText[193],act_player+1);
+              snprintf(statusstr, sizeof(statusstr),localeText[193],act_player+1);
               concatworkstring(statusstr);
            }
         }
@@ -379,11 +380,11 @@ void evaluate_last_move_9ball( struct Player * player, int * pact_player, BallsT
         if(!winner) {
            if(strlen(player[act_player].name)>0) {
               //player %s court
-              sprintf(statusstr,localeText[192],player[act_player].name);
+              snprintf(statusstr, sizeof(statusstr),localeText[192],player[act_player].name);
               concatworkstring(statusstr);
            } else {
               //player %d court
-              sprintf(statusstr,localeText[193],act_player+1);
+              snprintf(statusstr, sizeof(statusstr),localeText[193],act_player+1);
               concatworkstring(statusstr);
            }
         }
@@ -492,11 +493,11 @@ void evaluate_last_move_carambol( struct Player * player, int * pact_player, Bal
         *pqueue_view=player[act_player].queue_view;
         if(strlen(player[act_player].name)>0) {
            // Player %s court
-           sprintf(statusstr,localeText[192],player[act_player].name);
+           snprintf(statusstr, sizeof(statusstr),localeText[192],player[act_player].name);
            concatworkstring(statusstr);
         } else {
            //Player %d court
-           sprintf(statusstr,localeText[193],act_player+1);
+           snprintf(statusstr, sizeof(statusstr),localeText[193],act_player+1);
            concatworkstring(statusstr);
         }
     }
@@ -674,12 +675,12 @@ void evaluate_last_move_snooker( struct Player * player, int * pact_player, Ball
         }
         if(foul) {
           //% s was required.
-          sprintf(statusstr,localeText[206],localeText[st.to_play+177]);
+          snprintf(statusstr, sizeof(statusstr),localeText[206],localeText[st.to_play+177]);
           concatworkstring(statusstr);
         } else {
           if(act_score>0) {
             //% s holed - well done.
-            sprintf(statusstr,localeText[207],localeText[st.to_play+176]);
+            snprintf(statusstr, sizeof(statusstr),localeText[207],localeText[st.to_play+176]);
             concatworkstring(statusstr);
             }
         }
@@ -707,11 +708,11 @@ void evaluate_last_move_snooker( struct Player * player, int * pact_player, Ball
         *pqueue_view=player[act_player].queue_view;
         if(strlen(player[act_player].name)>0) {
            //player %s court
-           sprintf(statusstr,localeText[192],player[act_player].name);
+           snprintf(statusstr, sizeof(statusstr),localeText[192],player[act_player].name);
            concatworkstring(statusstr);
         } else {
            //player %d court
-           sprintf(statusstr,localeText[193],act_player+1);
+           snprintf(statusstr, sizeof(statusstr),localeText[193],act_player+1);
            concatworkstring(statusstr);
         }
       }
@@ -820,10 +821,10 @@ void drawstatuswocheck(int win_width, int win_height) {
 
 void concatworkstring (char * concattext) {
     if (utf8count(workstring1) < 60) {
-      strcat(workstring1, concattext );
+      foo_strlcat(workstring1, concattext, sizeof(workstring1));
       stline1_act = 1;
     } else {
-      strcat(workstring2, concattext );
+      foo_strlcat(workstring2, concattext, sizeof(workstring2));
       stline2_act = 1;
     }
 }
@@ -867,10 +868,10 @@ void displaystring (char *statusstr) {
 /***********************************************************************/
 // set the lower line for the next to play color in snooker
 
-void snooker_color(char *nextcolor, int pscore, int player_no, int loop) {
+void snooker_color(char *nextcolor, size_t size, int pscore, int player_no, int loop) {
   if(st.to_play == SN_DONE || player_no!=loop) { //game over or not actual player
-    sprintf( nextcolor, "%+d", pscore);
+    snprintf(nextcolor, size, "%+d", pscore);
   } else {
-    sprintf( nextcolor, "%+d  %s", pscore, localeText[177+st.to_play]);
+    snprintf(nextcolor, size, "%+d  %s", pscore, localeText[177+st.to_play]);
   }
 }

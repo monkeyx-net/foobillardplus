@@ -19,6 +19,7 @@
 */
 
 #include <stdio.h>
+#include "strsafe.h"
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
@@ -93,7 +94,7 @@ static char *find_localized_file(const char *base_name)
     if((cp = strrchr(exe_path,'\\'))) { //extract the program name from path
       cp[0] = 0;
     }
-    strcat(exe_path,"\\data\\locale\\");
+    foo_strlcat(exe_path, "\\data\\locale\\", sizeof(exe_path));
 #endif
 
     snprintf(full_path, sizeof(full_path), "%s%s/%s", exe_path, charlang, base_name);
@@ -193,7 +194,7 @@ void launch_manual()
 
         default:
             if (!strcmp(options_browser, "browser")) {
-                strcpy(options_browser, "./browser.sh");
+                foo_strlcpy(options_browser, "./browser.sh", sizeof(options_browser));
             }
             snprintf(command, sizeof(command),
                 "%s file://%s/%s",

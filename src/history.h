@@ -25,12 +25,14 @@
 #ifndef HISTORY_H
 #define HISTORY_H
 
+
+#include <stddef.h>
 #include "billmove.h"
 #include "billard3d.h"
 
 void file_tournament_history( struct TournamentState_ * ts, char *winner, enum gameType gametype);
 void file_history(char *player1, char *player2, char *winner, int hits, int rounds, enum gameType gametype);
-void get_history(char *strpointer);
+void get_history(char *strpointer, size_t size);
 void init_history(void);
 int history_free(void);
 void history_clear(void);

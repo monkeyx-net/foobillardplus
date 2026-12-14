@@ -25,6 +25,8 @@
 #ifndef EVALUATE_MOVE_H
 #define EVALUATE_MOVE_H
 
+
+#include <stddef.h>
 #include "billard.h"
 #include "billmove.h"
 #include "player.h"
@@ -44,5 +46,5 @@ void concatworkstring (char * concattext); // concatenate the workstring for the
 void emptyworkstring (); // empty the workstrings and the corresponding checkvariables
 void setst_text(); // set the statusline for output
 void displaystring (char *statusstr); //display an entire string
-void snooker_color(char *, int pscore, int player_no, int loop); // set the lower line for the next to play color in snooker
+void snooker_color(char *, size_t size, int pscore, int player_no, int loop); // set the lower line for the next to play color in snooker
 #endif
