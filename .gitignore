@@ -42,3 +42,6 @@ src/stamp-h1
 .DS_Store
 xcuserdata/
 homebrew/
+
+# CMake build directories
+build*/

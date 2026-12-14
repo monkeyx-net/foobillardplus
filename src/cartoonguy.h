@@ -23,11 +23,7 @@
 #ifndef CARTOONGUY_H
 #define CARTOONGUY_H
 
-#ifdef __APPLE__
-  #include <OpenGL/gl.h>
-#else
-  #include <GL/gl.h>
-#endif
+#include "glport.h"
 
 void cartoonguy(void);
 void init_cartoonguy(void);

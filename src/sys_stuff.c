@@ -42,16 +42,10 @@
   #include <SDL2/SDL_net.h>
 #endif
 #include "sound_stuff.h"
+#include "glport.h"
 #ifdef __APPLE__
  #include <OpenGL/OpenGL.h>
- #include <OpenGL/gl.h>
- #include <OpenGL/glu.h>
- #include <OpenGL/glext.h>
  #include <CoreFoundation/CoreFoundation.h>
-#else
- #include <GL/gl.h>
- #include <GL/glu.h>
- #include <GL/glext.h>
 #endif
 #include "sys_stuff.h"
 #include "billard3d.h"
@@ -357,7 +351,11 @@ void sys_create_display(int width,int height,int _fullscreen)
     SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 16 );
     SDL_GL_SetAttribute( SDL_GL_DOUBLEBUFFER, 1 );
 
-#ifdef __APPLE__
+#if defined(USE_GLES2)
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#elif defined(__APPLE__)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
 #endif
@@ -450,6 +448,9 @@ void sys_create_display(int width,int height,int _fullscreen)
             main_window = NULL;
             sys_exit(1);
         }
+#ifdef USE_GLES2
+        fgl_Init();
+#endif
     }
 
     /* Apply VSync setting */

@@ -23,11 +23,7 @@
 #ifndef FIREPLACE_HIGH_H
 #define FIREPLACE_HIGH_H
 
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
-#else
- #include <GL/gl.h>
-#endif
+#include "glport.h"
 
 void fireplace_high(void);
 void init_fireplace_high(void);

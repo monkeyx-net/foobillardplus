@@ -29,14 +29,7 @@
 #include FT_FREETYPE_H
 #include <stdio.h>
 #include <stdlib.h>
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
- #include <OpenGL/glu.h>
- typedef GLvoid (*_GLUfuncptr)(GLvoid);
-#else
- #include <GL/gl.h>
- #include <GL/glu.h>
-#endif
+#include "glport.h"
 #include <regex.h>
 
 #include "vmath.h"

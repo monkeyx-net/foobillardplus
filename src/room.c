@@ -21,13 +21,7 @@
 */
 
 #include <stdio.h>
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
- #include <OpenGL/glu.h>
-#else
- #include <GL/gl.h>
- #include <GL/glu.h>
-#endif
+#include "glport.h"
 #include "png_loader.h"
 #include "billard.h"
 

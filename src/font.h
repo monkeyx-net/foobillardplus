@@ -25,11 +25,7 @@
 #ifndef FONT_H
 #define FONT_H
 
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
-#else
- #include <GL/gl.h>
-#endif
+#include "glport.h"
 #include "vmath.h"
 
 void getStringPixmapFT   (char *str, char * fontname, int font_height, char ** data, int * dwidth, int * dheight, int * width, int * height);

@@ -33,15 +33,7 @@
 #include <math.h>
 #include <unistd.h>
 
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
- #include <OpenGL/glu.h>
- #include <OpenGL/glext.h>
-#else
- #include <GL/gl.h>
- #include <GL/glu.h>
- #include <GL/glext.h>
-#endif
+#include "glport.h"
 
 #include <SDL2/SDL.h>
 #ifdef NETWORKING

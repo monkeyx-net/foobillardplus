@@ -1,0 +1,4 @@
+libtess2 (https://github.com/memononen/libtess2), commit 8dbd6483e920311a58c9af10a10beb278efebc36.
+Polygon tessellator derived from the SGI GLU tessellator; SGI Free Software License B 2.0
+(see LICENSE.txt). Used by the GLES2 build to replace gluTess* for 3D font geometry.
+Local change: include path of tesselator.h flattened.

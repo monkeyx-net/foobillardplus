@@ -23,11 +23,7 @@
 #ifndef CEILINGLAMP_HIGH_H
 #define CEILINGLAMP_HIGH_H
 
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
-#else
- #include <GL/gl.h>
-#endif
+#include "glport.h"
 
 void ceilinglamp_high(void);
 void init_ceilinglamp_high(void);

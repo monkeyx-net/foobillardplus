@@ -25,15 +25,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
-#ifdef __APPLE__
- #include <OpenGL/glu.h>
- #include <OpenGL/gl.h>
- #include <OpenGL/glext.h>
-#else
- #include <GL/glu.h>
- #include <GL/gl.h>
- #include <GL/glext.h>
-#endif
+#include "glport.h"
 #include "billard.h"
 #include "table.h"
 #include "options.h"

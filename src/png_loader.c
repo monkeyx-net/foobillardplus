@@ -34,15 +34,8 @@
 #include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
- #include <OpenGL/glu.h>
-#else
- #include <GL/gl.h>
- #include <GL/glu.h>
-#endif
+#include "glport.h"
 #ifdef USE_WIN //HS
-	#include <GL/glext.h>
  #include <fcntl.h>
  #include <SDL2/SDL.h>
 #endif

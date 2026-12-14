@@ -25,11 +25,7 @@
 #ifndef OPTIONS_H
 #define OPTIONS_H
 
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
-#else
- #include <GL/gl.h>
-#endif
+#include "glport.h"
 #include "vmath.h"
 
 #define options_tex_min_filter GL_LINEAR_MIPMAP_LINEAR

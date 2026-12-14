@@ -23,11 +23,7 @@
 #ifndef CHESS_H
 #define CHESS_H
 
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
-#else
- #include <GL/gl.h>
-#endif
+#include "glport.h"
 
 void chess(void);
 void init_chess(void);

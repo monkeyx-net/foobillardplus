@@ -29,15 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef __APPLE__
- #include <OpenGL/gl.h>
- #include <OpenGL/glu.h>
- #include <OpenGL/glext.h>
-#else
- #include <GL/gl.h>
- #include <GL/glu.h>
- #include <GL/glext.h>
-#endif
+#include "glport.h"
 #include "billard.h"
 #include "billmove.h"
 #include "ball.h"
