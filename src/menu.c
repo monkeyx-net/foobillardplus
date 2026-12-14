@@ -77,6 +77,28 @@ static void menu_statustext( char * help_line )
       displaystring(" ");
     }
 }
+/* font size for menu entries, larger on small screens (menu_set_base_fontsize) */
+#define MENU_MAX_HEIGHT 640
+static int menu_base_fontsize = 32;
+
+void menu_set_base_fontsize( int size )
+{
+    if(size < 12) size = 12;
+    menu_base_fontsize = size;
+}
+
+/* shrink the entries of a long menu so it still fits on the screen */
+static void menu_fit_fontsize( menuType * menu )
+{
+    int i, size = menu_base_fontsize;
+    if(menu->nr > 0 && size * menu->nr > MENU_MAX_HEIGHT) size = MENU_MAX_HEIGHT / menu->nr;
+    if(size > 32 || menu_base_fontsize != 32) {
+        for(i=0;i<menu->nr;i++) {
+            if(menu->entry[i].text_obj == (textObj *)0) menu->entry[i].fontsize = size;
+        }
+    }
+}
+
 /***********************************************************************
  *                       Generate a new menu                           *
  ***********************************************************************/
@@ -113,7 +135,7 @@ void menu_add_submenu( menuType * menu, char * text, menuType * submenu, int sho
         menu->entry[menu->nr].text_obj = (textObj *)0;
         menu->entry[menu->nr].help_line = help_line;
         menu->entry[menu->nr].fontname = options_menu_fontname;
-        menu->entry[menu->nr].fontsize = 32;
+        menu->entry[menu->nr].fontsize = menu_base_fontsize;
         menu->entry[menu->nr].show_subsetting = show_subsetting;
         menu->entry[menu->nr].arg      = (void *) 0;
         if(submenu!=(menuType *)0){
@@ -126,6 +148,7 @@ void menu_add_submenu( menuType * menu, char * text, menuType * submenu, int sho
             foo_strlcpy(menu->entry[menu->nr].settingtext, subtext, sizeof(menu->entry[menu->nr].settingtext));
         }
         menu->nr++;
+        menu_fit_fontsize(menu);
     } else {
         fprintf(stderr,"menu_add_submenu: too many menu entries - ignoring this entry\n");
     }
@@ -146,10 +169,11 @@ void menu_add_entry( menuType * menu, char * text, int id, char * help_line )
         menu->entry[menu->nr].text_obj = (textObj *)0;
         menu->entry[menu->nr].help_line = help_line;
         menu->entry[menu->nr].fontname = options_menu_fontname;
-        menu->entry[menu->nr].fontsize = 32;
+        menu->entry[menu->nr].fontsize = menu_base_fontsize;
         menu->entry[menu->nr].arg      = (void *) 0;
         menu->entry[menu->nr].value    = -1.0f;
         menu->nr++;
+        menu_fit_fontsize(menu);
     } else {
         fprintf(stderr,"menu_add_entry: too many menu entries - ignoring this entry\n");
     }
@@ -170,10 +194,11 @@ void menu_add_arg_entry( menuType * menu, char * text, int id, void * arg, char 
         menu->entry[menu->nr].text_obj = (textObj *)0;
         menu->entry[menu->nr].help_line = help_line;
         menu->entry[menu->nr].fontname = options_menu_fontname;
-        menu->entry[menu->nr].fontsize = 32;
+        menu->entry[menu->nr].fontsize = menu_base_fontsize;
         menu->entry[menu->nr].arg      = arg;
         menu->entry[menu->nr].value    = -1.0f;
         menu->nr++;
+        menu_fit_fontsize(menu);
     } else {
         fprintf(stderr,"menu_add_arg_entry: too many menu entries - ignoring this entry\n");
     }
@@ -195,10 +220,11 @@ void menu_add_value_entry( menuType * menu, char * text, int id, VMfloat value, 
         menu->entry[menu->nr].text_obj = (textObj *)0;
         menu->entry[menu->nr].help_line = help_line;
         menu->entry[menu->nr].fontname = options_menu_fontname;
-        menu->entry[menu->nr].fontsize = 32;
+        menu->entry[menu->nr].fontsize = menu_base_fontsize;
         menu->entry[menu->nr].arg      = (void *) 0;
         menu->entry[menu->nr].value    = value;
         menu->nr++;
+        menu_fit_fontsize(menu);
     } else {
         fprintf(stderr,"menu_add_value_entry: too many menu entries - ignoring this entry\n");
     }
@@ -219,7 +245,7 @@ void menu_add_textfield( menuType * menu, char * text, int id, int fixedlen, int
         menu->entry[menu->nr].text_obj = (textObj *)0;
         menu->entry[menu->nr].help_line = help_line;
         menu->entry[menu->nr].fontname = options_menu_fontname;
-        menu->entry[menu->nr].fontsize = 32;
+        menu->entry[menu->nr].fontsize = menu_base_fontsize;
         menu->entry[menu->nr].arg      = (void *)0;
         menu->entry[menu->nr].value    = -1.0f;
         menu->entry[menu->nr].fixedlen = fixedlen;
@@ -228,6 +254,7 @@ void menu_add_textfield( menuType * menu, char * text, int id, int fixedlen, int
         menu->entry[menu->nr].maxvalue = maxvalue;
         menu->entry[menu->nr].maxfield = maxfield;
         menu->nr++;
+        menu_fit_fontsize(menu);
     } else {
         fprintf(stderr,"menu_add_textfield: too many menu entries - ignoring this entry\n");
     }
@@ -248,10 +275,11 @@ void menu_add_exit( menuType * menu, char *text, char * help_line)
         menu->entry[menu->nr].text_obj = (textObj *)0;
         menu->entry[menu->nr].help_line = help_line;
         menu->entry[menu->nr].fontname = options_menu_fontname;
-        menu->entry[menu->nr].fontsize = 32;
+        menu->entry[menu->nr].fontsize = menu_base_fontsize;
         menu->entry[menu->nr].arg      = (void *) 0;
         menu->entry[menu->nr].value    = -1.0f;
         menu->nr++;
+        menu_fit_fontsize(menu);
     } else {
         fprintf(stderr,"menu_add_exit: too many menu entries - ignoring this entry\n");
     }

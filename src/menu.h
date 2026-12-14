@@ -333,6 +333,7 @@ enum optionType {
     OPT_DUMMY
 };
 
+void menu_set_base_fontsize( int size );
 menuType * menu_new( void (* callback)( int, void *, VMfloat ) );
 void menu_add_submenu( menuType * menu, char * text, menuType * submenu, int show_subsetting, char * subtext, char * help_line );
 void menu_add_entry( menuType * menu, char * text, int id, char * help_line );

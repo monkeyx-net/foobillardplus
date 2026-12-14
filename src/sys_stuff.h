@@ -86,6 +86,7 @@ int  sys_get_fullscreen(void);
 void sys_fullscreen( int fullscr);
 void sys_toggle_fullscreen( void );
 void sys_main_loop(void) ;
+void sys_update_viewport( void );
 void sys_resize( int width, int height, int callfrom);
 void sys_redisplay(void) ;
 void sdl_exit( void ) ;

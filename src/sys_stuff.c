@@ -459,6 +459,7 @@ void sys_create_display(int width,int height,int _fullscreen)
 #ifdef USE_GLES2
         fgl_Init();
 #endif
+        sys_update_viewport();
     }
 
     /* Apply VSync setting */
@@ -541,6 +542,7 @@ void sys_fullscreen( int fullscr )
             SDL_SetWindowFullscreen(main_window, 0);
             fullscreen = 0;
         }
+        sys_update_viewport();
     }
 #endif
 }
@@ -731,22 +733,26 @@ static void handle_key_up(SDL_KeyboardEvent* e)
  *                Resize the SDL Surface handle                        *
  ***********************************************************************/
 
+void sys_update_viewport( void )
+{
+    int w = 0, h = 0;
+    if(!main_window) return;
+    SDL_GL_GetDrawableSize(main_window, &w, &h);
+    if(w <= 0 || h <= 0) SDL_GetWindowSize(main_window, &w, &h);
+    ResizeWindow(w, h);
+}
+
 void sys_resize( int width, int height, int callfrom )
 {
 #ifdef __APPLE__
     // would need to reload whole opengl context just like with fullscreen toggling
 #else
-    if(width < 958) width = 958;      // don't resize below this
-    if(height < 750) height = 750;
-    
     ignore = callfrom;
-    
-    if(main_window) {
+
+    if(main_window && !fullscreen) {
         SDL_SetWindowSize(main_window, width, height);
-        SDL_Delay(300);
     }
-    
-    ResizeWindow(width, height);
+    sys_update_viewport();
 #endif
 }
 
@@ -756,10 +762,9 @@ void sys_resize( int width, int height, int callfrom )
 
 static void handle_reshape_event( int width, int height ) 
 {
-	  if(!ignore) {
-     sys_resize( width, height, 0 );
-	  }
-	  ignore = 0;
+    (void)width; (void)height;
+    ignore = 0;
+    sys_update_viewport();
 }
 
 /***********************************************************************
@@ -801,7 +806,7 @@ static void  process_events( void )
                 check_SDL = 0;
                 break ;
             case SDL_WINDOWEVENT:  // CHANGED: was SDL_VIDEORESIZE
-                if(event.window.event == SDL_WINDOWEVENT_RESIZED) {
+                if(event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
                     handle_reshape_event(event.window.data1, event.window.data2);
                 }
                 break;
@@ -870,28 +875,25 @@ sysResolution *sys_list_modes(void)
 
 void sys_main_loop(void) {
   // we want a good smooth scrolling
-  GLint old_t, t;
-  GLint sleeptime;
+  Uint32 frame_start, elapsed, frame_ms;
+  const char *env = getenv("FOO_MAX_FPS");
+  int max_fps = 60;
 
-  old_t = SDL_GetTicks();
+  /* Frame limiter: also active with vsync on, because some drivers
+     ignore the swap interval. FOO_MAX_FPS=0 disables it. */
+  if(env && *env) max_fps = atoi(env);
+  frame_ms = (max_fps > 0) ? (Uint32)(1000 / max_fps) : 0;
+
   while(1) {
-  	 if(options_vsync) {
-       process_events();
-       gamepad_update();
-       DisplayFunc();
-       SDL_GL_SwapWindow(main_window);
-    } else {
-       process_events();
-       gamepad_update();
-       DisplayFunc();
-       SDL_GL_SwapWindow(main_window);
-       t = SDL_GetTicks();
-       sleeptime = 15-(t-old_t); //wish sleeptime is 15 milliseconds
-       old_t = t;
-       if(sleeptime > 0) {
-         SDL_Delay(sleeptime);
-       }
-    }
+     frame_start = SDL_GetTicks();
+     process_events();
+     gamepad_update();
+     DisplayFunc();
+     SDL_GL_SwapWindow(main_window);
+     elapsed = SDL_GetTicks() - frame_start;
+     if(elapsed < frame_ms) {
+       SDL_Delay(frame_ms - elapsed);
+     }
   }
 
 }
@@ -925,23 +927,41 @@ void enter_data_dir() {
         strncpy(exe_prog, data_directory, sizeof(exe_prog));
         free(data_directory);
 #elif defined(POSIX)
-        snprintf(proc_exe, sizeof(proc_exe), "/proc/%d/exe", getpid());
-        if (readlink(proc_exe, data_dir, sizeof(data_dir)) < 0) {
-            perror("readlink failed");
-            break;
+        {
+            const char *env = getenv("FOO_DATA_DIR");
+            char exe_dir[512];
+            ssize_t n;
+
+            snprintf(proc_exe, sizeof(proc_exe), "/proc/%d/exe", (int)getpid());
+            n = readlink(proc_exe, exe_prog, sizeof(exe_prog) - 1);
+            if (n < 0) {
+                perror("readlink failed");
+                exe_prog[0] = '\0';
+            } else {
+                exe_prog[n] = '\0';
+            }
+            foo_strlcpy(exe_dir, exe_prog, sizeof(exe_dir));
+            slash_pos = strrchr(exe_dir, '/');
+            if (slash_pos) *slash_pos = '\0'; else exe_dir[0] = '\0';
+
+            /* 1. explicit override, 2. <exe dir>/data (PortMaster layout),
+               3. <exe dir>/../data (source tree / bin layout) */
+            if (env && *env && chdir(env) == 0) {
+                foo_strlcpy(data_dir, env, sizeof(data_dir));
+                success = 1;
+                break;
+            }
+            if (!exe_dir[0]) break;
+            snprintf(data_dir, sizeof(data_dir), "%s/data", exe_dir);
+            if (chdir(data_dir) == 0) {
+                success = 1;
+                break;
+            }
+            slash_pos = strrchr(exe_dir, '/');
+            if (!slash_pos) break;
+            *slash_pos = '\0';
+            snprintf(data_dir, sizeof(data_dir), "%s/data", exe_dir);
         }
-        strncpy(exe_prog, data_dir, sizeof(exe_prog));
-        // Remove program name
-        slash_pos = strrchr(data_dir, '/');
-        if (!slash_pos) break;
-        *slash_pos = '\0';
-
-        // Go one dir up
-        slash_pos = strrchr(data_dir, '/');
-        if (!slash_pos) break;
-
-        // Add "/data"
-        strncpy(slash_pos, "/data", sizeof(data_dir) - (slash_pos - data_dir));
 #else
         /* ### TODO ### Get the working directory of the program
          * Solaris: getexecname()
@@ -969,6 +989,7 @@ void enter_data_dir() {
             "Foobillard++ seems not to be correctly installed\n"
             "Cannot find valid data directory\n"
             "(assuming the current directory contains the data)\n");
+           foo_strlcpy(data_dir, ".", sizeof(data_dir));
 #ifdef USE_DEBIAN
         }
 #endif

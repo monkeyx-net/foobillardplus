@@ -58,7 +58,7 @@ int    options_diamond_color = 0xFFD566;
 int    options_frame_color   = 0x401405;
 VMfloat options_table_size    = 2.1336;  /* 7 ft (smallest normed) */
 int    options_lensflare     = 0;
-#ifndef WETAB
+#if !defined(WETAB) && !defined(PORTMASTER)
     int options_max_ball_detail = 7;
     VMfloat options_ball_detail_nearmax = 0.4;
     VMfloat options_ball_detail_farmin  = 7.0;
@@ -143,10 +143,13 @@ int    options_vsync = 1;          // vsync on = 1, vsync off = 0 or SDL-Version
 VMfloat options_tourfast = 30.0;
 
 #ifdef TOUCH
-  int   options_control_kind = 1;  // behaviour of some Controlkeys 0 = toggle, 1 = set if pressed and unset if unpressed
-  int   options_cuberef = 0;          // reflections on balls with cuberef reflections
+  int   options_control_kind = 1;  // behaviour of some Controlkeys 0 = set if pressed and unset if released, 1 = toggle
 #else
-  int   options_control_kind = 0;  // behaviour of some Controlkeys 0 = toggle, 1 = set if pressed and unset if unpressed
+  int   options_control_kind = 0;  // behaviour of some Controlkeys 0 = set if pressed and unset if released, 1 = toggle
+#endif
+#if defined(TOUCH) || defined(PORTMASTER)
+  int   options_cuberef = 0;          // reflections on balls with cuberef reflections (costly on low power GPUs)
+#else
   int   options_cuberef = 1;          // reflections on balls with cuberef reflections
 #endif
 int    options_cuberef_res = 128;    // how much resolution

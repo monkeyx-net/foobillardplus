@@ -93,7 +93,11 @@ int control__mouse_shoot=0;
 int control__place_cue_ball=0;
 int control__fov = 0;
 
-#ifndef WETAB
+#if defined(PORTMASTER)
+   int win_width = 640;  // handhelds: fullscreen at the native panel resolution
+   int win_height = 480;
+   static int fullscreen=1;  /* this is not updated during runtime - its only for startup */
+#elif !defined(WETAB)
    int win_width = 1024; //Standard for "others"
    int win_height = 768;
    static int fullscreen=0;  /* this is not updated during runtime - its only for startup */
@@ -103,6 +107,17 @@ int control__fov = 0;
 #endif
 
 VMfloat scr_dpi = 80.0; // dots per inch for Stereo viewing
+
+/* real framebuffer size; win_width/win_height are the logical layout size */
+static int fb_width = 0, fb_height = 0;
+
+static void scale_mouse_coords(int *x, int *y)
+{
+    if(fb_width > 0 && fb_height > 0 && (fb_width != win_width || fb_height != win_height)) {
+        *x = *x * win_width / fb_width;
+        *y = *y * win_height / fb_height;
+    }
+}
 
 BallsType balls;
 BallsType bakballs;
@@ -3055,6 +3070,7 @@ void Key1( int key )
 
 void MouseEvent(MouseButtonEnum button,MouseButtonState state, int x, int y)
 {
+    scale_mouse_coords(&x, &y);
 
     GLdouble newy;
     int newy_int, newx_int;
@@ -3429,6 +3445,7 @@ void ball_displace_clip( VMvect * cue_pos, VMvect offs )
 
 void MouseMotion(int x, int y)
 {
+    scale_mouse_coords(&x, &y);
 
     static VMfloat acc;
     int place_cue_ball=0;
@@ -4431,7 +4448,7 @@ void DisplayFunc( void )
 
    // Begin displaying from here
 
-   glViewport( 0, 0, win_width, win_height);
+   glViewport( 0, 0, fb_width, fb_height);
 
 #ifdef TIME_INTERPOLATE
    interpolate_balls( &g_lastballs, &balls, &g_drawballs, (VMfloat)g_frametime_fromlast/(VMfloat)g_frametime_laststep );
@@ -5379,7 +5396,7 @@ void DisplayFunc( void )
            glScalef(2.0/win_width,2.0/win_height,1.0);
            glGetDoublev(GL_MODELVIEW_MATRIX,b_modelview); //get the whole world OpenGL offset of the strength bar begin
            glGetDoublev(GL_PROJECTION_MATRIX,b_projection);
-           glGetIntegerv(GL_VIEWPORT,b_viewport);
+           b_viewport[0]=0; b_viewport[1]=0; b_viewport[2]=win_width; b_viewport[3]=win_height;
            gluProject(-0.5,-0.755,0.0,b_modelview,b_projection,b_viewport,&x_strengthbar,&y_strengthbar,&z_dummy);
            glPopMatrix();
            glPushMatrix();
@@ -5387,7 +5404,7 @@ void DisplayFunc( void )
            glScalef(2.0/win_width,2.0/win_height,1.0);
            glGetDoublev(GL_MODELVIEW_MATRIX,b_modelview); //get the whole world OpenGL offset of the strength bar end
            glGetDoublev(GL_PROJECTION_MATRIX,b_projection);
-           glGetIntegerv(GL_VIEWPORT,b_viewport);
+           b_viewport[0]=0; b_viewport[1]=0; b_viewport[2]=win_width; b_viewport[3]=win_height;
            gluProject(0.5,-0.675,0.0,b_modelview,b_projection,b_viewport,&x_strengthbar_end,&y_strengthbar_end,&z_dummy);
            glPopMatrix();
            //percent on the strength bar
@@ -5408,7 +5425,7 @@ void DisplayFunc( void )
              glScalef(2.0/win_width,2.0/win_height,1.0);
              glGetDoublev(GL_MODELVIEW_MATRIX,b_modelview); //get the whole world OpenGL offset of the buttons
              glGetDoublev(GL_PROJECTION_MATRIX,b_projection);
-             glGetIntegerv(GL_VIEWPORT,b_viewport);
+             b_viewport[0]=0; b_viewport[1]=0; b_viewport[2]=win_width; b_viewport[3]=win_height;
              gluProject(-0.72,-0.72,0.0,b_modelview,b_projection,b_viewport,&x_upbutton,&y_upbutton,&z_dummy);
              //fprintf(stderr,"up button x %f y %f\n",x_upbutton,y_upbutton);
              glBindTexture(GL_TEXTURE_2D,utexbind); //Up button - zoom+
@@ -5417,7 +5434,7 @@ void DisplayFunc( void )
              glTranslatef(0.0,-40.0,0.0);
              glGetDoublev(GL_MODELVIEW_MATRIX,b_modelview); //get the whole world OpenGL offset of the buttons
              glGetDoublev(GL_PROJECTION_MATRIX,b_projection);
-             glGetIntegerv(GL_VIEWPORT,b_viewport);
+             b_viewport[0]=0; b_viewport[1]=0; b_viewport[2]=win_width; b_viewport[3]=win_height;
              gluProject(-0.72,-0.82,0.0,b_modelview,b_projection,b_viewport,&x_downbutton,&y_downbutton,&z_dummy);
              glBindTexture(GL_TEXTURE_2D,dtexbind); //Down button - zoom-
              myRect2D_texture();
@@ -5425,7 +5442,7 @@ void DisplayFunc( void )
              glTranslatef(50.0,18,0.0);
              glGetDoublev(GL_MODELVIEW_MATRIX,b_modelview); //get the whole world OpenGL offset of the buttons
              glGetDoublev(GL_PROJECTION_MATRIX,b_projection);
-             glGetIntegerv(GL_VIEWPORT,b_viewport);
+             b_viewport[0]=0; b_viewport[1]=0; b_viewport[2]=win_width; b_viewport[3]=win_height;
              gluProject(-0.62,-0.77,0.0,b_modelview,b_projection,b_viewport,&x_backbutton,&y_backbutton,&z_dummy);
              glBindTexture(GL_TEXTURE_2D,btexbind); //Back button
              myRect2D_texture();
@@ -5436,7 +5453,7 @@ void DisplayFunc( void )
              glScalef(2.0/win_width,2.0/win_height,1.0);
              glGetDoublev(GL_MODELVIEW_MATRIX,b_modelview); //get the whole world OpenGL offset of the buttons
              glGetDoublev(GL_PROJECTION_MATRIX,b_projection);
-             glGetIntegerv(GL_VIEWPORT,b_viewport);
+             b_viewport[0]=0; b_viewport[1]=0; b_viewport[2]=win_width; b_viewport[3]=win_height;
              gluProject(0.515,-0.77,0.0,b_modelview,b_projection,b_viewport,&x_nextbutton,&y_nextbutton,&z_dummy);
              glBindTexture(GL_TEXTURE_2D,ntexbind);  //Next Button
              myRect2D_texture();
@@ -5444,7 +5461,7 @@ void DisplayFunc( void )
              glTranslatef(60.0,0.0,0.0);
              glGetDoublev(GL_MODELVIEW_MATRIX,b_modelview); //get the whole world OpenGL offset of the buttons
              glGetDoublev(GL_PROJECTION_MATRIX,b_projection);
-             glGetIntegerv(GL_VIEWPORT,b_viewport);
+             b_viewport[0]=0; b_viewport[1]=0; b_viewport[2]=win_width; b_viewport[3]=win_height;
              gluProject(0.643,-0.77,0.0,b_modelview,b_projection,b_viewport,&x_shootbutton,&y_shootbutton,&z_dummy);
              glBindTexture(GL_TEXTURE_2D,stexbind);  //Shoot Button
              myRect2D_texture();
@@ -5847,11 +5864,18 @@ void DisplayFunc( void )
 
 void ResizeWindow( int width, int height )
 {
-   if(width < 958) width = 958;      // don't resize below this
-   if(height < 750) height = 750;
-   win_width=width;
-   win_height=height;
-   glViewport( 0, 0, width, height );
+   VMfloat scale = 1.0;
+   if(width < 1) width = 1;
+   if(height < 1) height = 1;
+   fb_width = width;
+   fb_height = height;
+   /* The 2D layout needs at least 958x750 logical pixels. Smaller
+      screens keep their aspect ratio and are scaled down by the viewport. */
+   if(width < 958 && 958.0/width > scale) scale = 958.0/width;
+   if(height < 750 && 750.0/height > scale) scale = 750.0/height;
+   win_width = (int)(width*scale+0.5);
+   win_height = (int)(height*scale+0.5);
+   glViewport( 0, 0, fb_width, fb_height );
    glMatrixMode( GL_PROJECTION );
    glLoadIdentity();
 }
@@ -6503,7 +6527,7 @@ void Key( int key, int modifiers ) {
          break;
       case '0':
           //Make a screenshot
-      	   Snapshot(win_width,win_height);
+      	   Snapshot(fb_width,fb_height);
       	   displaystring(localeText[429]);
          break;
       case '1':
@@ -8201,6 +8225,12 @@ int main( int argc, char *argv[] )
    ip1_text_obj = textObj_new(localeText[238], options_help_fontname, 20);
    ip2_text_obj = textObj_new("0", options_help_fontname, 16);
    esc_stop_obj = textObj_new(localeText[245], options_help_fontname, 20);
+   if(fb_height > 0 && fb_height < win_height) {
+      /* small screen: aim for about 20 physical pixels of menu text */
+      int fs = (20 * win_height + fb_height/2) / fb_height;
+      if(fs > 48) fs = 48;
+      if(fs > 32) menu_set_base_fontsize(fs);
+   }
    init_menu();
 
    // Things for the Intro
