@@ -40,6 +40,9 @@
 #define GP_DEADZONE     0.18f
 #define GP_MENU_DELAY   400   /* ms before menu navigation repeats */
 #define GP_MENU_RATE    130   /* ms between menu repeats */
+#define GP_AIM_MIN      3.0f   /* deg/s: slowest aim/tilt speed */
+#define GP_AIM_MAX    120.0f   /* deg/s: full stick, or D-pad after GP_AIM_RAMP */
+#define GP_AIM_RAMP  1500.0f   /* ms of D-pad hold to reach GP_AIM_MAX */
 
 enum { DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT, DIR_NUM };
 
@@ -60,6 +63,8 @@ typedef struct {
 
 static RepeatState dir_state[DIR_NUM];
 static RepeatState strength_state[2];   /* 0 = down, 1 = up */
+static Uint32 aim_start[DIR_NUM];       /* when D-pad aiming began, 0 = not held */
+static Uint32 last_update;              /* time of the previous gamepad_update */
 
 static const int dir_key[DIR_NUM] = { KSYM_UP, KSYM_DOWN, KSYM_LEFT, KSYM_RIGHT };
 
@@ -279,7 +284,7 @@ void gamepad_update(void)
     int dpad[DIR_NUM] = { 0, 0, 0, 0 };
     int shoulder_dn = 0, shoulder_up = 0;
     int i, any = 0, in_menu;
-    Uint32 now;
+    Uint32 now, dt;
 
     if (!gp_initialized) return;
 
@@ -313,6 +318,9 @@ void gamepad_update(void)
     if (!any) return;
 
     now = SDL_GetTicks();
+    dt = last_update ? now - last_update : 0;
+    if (dt > 100) dt = 100;                  /* no jump after a stall */
+    last_update = now;
     in_menu = game_menu_active();
 
     if (in_menu) {
@@ -334,19 +342,30 @@ void gamepad_update(void)
     for (i = 0; i < DIR_NUM; i++) {
         float m = dir[i];
         Uint32 interval;
-        if (dpad[i] && m < 0.2f) m = 0.2f;   /* D-pad = slow precise moves */
+        if (!dpad[i]) aim_start[i] = 0;
         if (hold_controls) {
             /* english / ball-in-hand / cue butt move in fixed steps:
                analog value controls the repeat rate */
+            if (dpad[i] && m < 0.2f) m = 0.2f;   /* D-pad = slow precise moves */
             interval = (Uint32)(150.0f - 135.0f * m);
             if (repeat_due(&dir_state[i], m, now, interval, interval)) {
                 Key(dir_key[i], 0);
                 KeyUp(0);
             }
-        } else if (m > 0.0f) {
-            /* view rotation: analog value controls the angle step */
+        } else if (m > 0.0f || dpad[i]) {
+            /* view rotation in deg/s, so the speed does not depend on the frame rate:
+               the stick sets it by deflection, the D-pad starts slow for precise
+               aiming and speeds up while held */
+            float r = m * m;
+            if (dpad[i]) {
+                float t;
+                if (!aim_start[i]) aim_start[i] = now;
+                t = (now - aim_start[i]) / GP_AIM_RAMP;
+                if (t > 1.0f) t = 1.0f;
+                if (t * t > r) r = t * t;
+            }
             dir_state[i].active = 1;
-            game_set_key_step(0.02 + 1.5 * m * m * m);
+            game_set_key_step((GP_AIM_MIN + (GP_AIM_MAX - GP_AIM_MIN) * r) * dt / 1000.0);
             Key(dir_key[i], 0);
         } else if (dir_state[i].active) {
             dir_state[i].active = 0;
