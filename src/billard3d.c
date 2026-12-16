@@ -6346,6 +6346,7 @@ void Key( int key, int modifiers ) {
               if(freeview_step > FREEVIEW_STEPMAX) freeview_step = FREEVIEW_STEPMAX;
             }
             if(Xrot < -90.0) Xrot = -90.0;
+            if(queue_view) Xque = Xrot;  // in cue view the cue is the camera, as with the mouse
          break;
       case KSYM_DOWN:
             if(options_birdview_on) {
@@ -6368,6 +6369,7 @@ void Key( int key, int modifiers ) {
               if(freeview_step > FREEVIEW_STEPMAX) freeview_step = FREEVIEW_STEPMAX;
             }
             if(Xrot > 0.0) Xrot = 0.0;
+            if(queue_view) Xque = Xrot;
          break;
       case KSYM_RIGHT:
             if(options_birdview_on) {
@@ -6382,6 +6384,8 @@ void Key( int key, int modifiers ) {
             }
             if(!FREE_VIEW) {
               Zrot = angle_pm360(Zrot+step);
+              Zque = angle_pm360(Zque+step);  // the cue turns round the cue ball with the view
+              check_cue();
               step += STEP1;
               if (step > STEPMAX) step = STEPMAX;
             } else {
@@ -6404,6 +6408,8 @@ void Key( int key, int modifiers ) {
          }
          if(!FREE_VIEW){
              Zrot = angle_pm360(Zrot-step);
+             Zque = angle_pm360(Zque-step);  // the cue turns round the cue ball with the view
+             check_cue();
              step += STEP1;
              if (step > STEPMAX) step = STEPMAX;
          } else {
