@@ -45,3 +45,7 @@ homebrew/
 
 # CMake build directories
 build*/
+
+# CMake build directories
+build/
+build-aarch64/

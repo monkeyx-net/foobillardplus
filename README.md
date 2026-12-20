@@ -1,5 +1,25 @@
 ## FooBillard++ - based on [foobillard 3.0a](https://en.wikipedia.org/wiki/FooBillard) by Florian Berger
 
+## PortMaster edition
+
+This branch (`portmaster`) reworks FooBillard++ for Linux handhelds run
+through [PortMaster](https://portmaster.games) (RK3326 and similar devices)
+and for playing with a gamepad on any system:
+
+- OpenGL ES 2.0 renderer for Mali GPUs, CMake build and an aarch64 build script
+- Full gamepad support through SDL2 GameController. The controls were
+  reworked so the whole game can be played with the **D-pad** and no mouse:
+  aiming turns the cue with the view, the D-pad starts slow for precise
+  aiming and speeds up while held, and in bird (2D) view left/right turn the
+  cue all the way round the cue ball while up/down make fine adjustments
+- A dotted aim line on the table whenever the cue is visible
+- Layout scaled to fit small screens (640x480, 480x320) and low-power defaults
+
+Releases with a ready-to-copy PortMaster port are on the
+[releases page](https://github.com/monkeyx-net/foobillardplus/releases).
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and
+[Gamepad controls](#gamepad-controls) for the button layout.
+
 ## License
 
 Copyright (C) 2001 Florian Berger (foobillard)
@@ -163,7 +183,8 @@ Useful environment variables:
 
 | Button | In menus | In game |
 |---|---|---|
-| D-pad / left stick | Navigate | Aim and tilt the view (analog speed) |
+| D-pad / left stick | Navigate | Left/right: aim (the cue turns with the view), up/down: tilt. The stick sets the speed; the D-pad starts slow and speeds up while held |
+| D-pad in bird view | | Left/right: turn the cue all the way round the cue ball, up/down: fine turn |
 | Right stick | | X: fine aim, Y: shot strength |
 | A | Select | Shoot |
 | B | Back | Hold: english (spin) with stick or D-pad |
@@ -175,6 +196,10 @@ Useful environment variables:
 | Back (Select) | | Help screen |
 | Start | Back | Game menu |
 | Back + Start | Save settings and quit | Save settings and quit |
+
+With the help line on, cue view shows the usual line up the screen. In the
+normal and bird views, where the cue is visible, a dotted line on the table
+shows where the cue ball will go.
 
 Screens smaller than 958x750 are scaled down as a whole, keeping their
 aspect ratio, and the menu font gets larger.
