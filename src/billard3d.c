@@ -4103,6 +4103,46 @@ void Display_tournament_tree( struct TournamentState_ * ts )
 }
 
 /***********************************************************************
+ *   Aim line on the table, for when the cue is visible (no cue view)  *
+ ***********************************************************************/
+
+static void draw_aim_line(VMvect r)
+{
+    VMfloat dx = MATH_SIN(Zque*M_PI/180.0);  // shot direction on the table (see queue_shot)
+    VMfloat dy = MATH_COS(Zque*M_PI/180.0);
+    VMfloat bx = (TABLE_W-BALL_D)/2.0;
+    VMfloat by = (TABLE_L-BALL_D)/2.0;
+    VMfloat t = 1000.0, tt;
+    GLfloat VertexData[6];
+    static const GLfloat ColorData[] = {0.8,0.8,0.8,0.8,0.8,0.8};
+
+    // distance to the cushion along the shot direction
+    if(dx > 1e-6)  { tt = ( bx-r.x)/dx; if(tt < t) t = tt; }
+    if(dx < -1e-6) { tt = (-bx-r.x)/dx; if(tt < t) t = tt; }
+    if(dy > 1e-6)  { tt = ( by-r.y)/dy; if(tt < t) t = tt; }
+    if(dy < -1e-6) { tt = (-by-r.y)/dy; if(tt < t) t = tt; }
+    if(t <= 0.0) return;
+
+    VertexData[0] = r.x;      VertexData[1] = r.y;      VertexData[2] = r.z;
+    VertexData[3] = r.x+dx*t; VertexData[4] = r.y+dy*t; VertexData[5] = r.z;
+
+    glDisable(GL_TEXTURE_2D);
+    glDisable(GL_LIGHTING);
+    glLineStipple(1, 0xF0F0);
+    glEnable(GL_LINE_STIPPLE);
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_COLOR_ARRAY);
+    glVertexPointer(3, GL_FLOAT, 0, VertexData);
+    glColorPointer(3, GL_FLOAT, 0, ColorData);
+    glDrawArrays(GL_LINES, 0, 2);
+    glDisableClientState(GL_VERTEX_ARRAY);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glDisable(GL_LINE_STIPPLE);
+    glEnable(GL_LIGHTING);
+    glEnable(GL_TEXTURE_2D);
+}
+
+/***********************************************************************
  *                   The idle & displaying function                    *
  ***********************************************************************/
 
@@ -4768,6 +4808,9 @@ void DisplayFunc( void )
 #endif
    if( !queue_view && !balls_moving ) {  /* draw queue */
        draw_queue( balls.ball[cue_ball].r, Xque, Zque, queue_offs, queue_point_x, queue_point_y, spheretexbind, lightpos, lightnr );
+   }
+   if( vline_on && !queue_view && !balls_moving && !player[act_player].is_AI && !player[act_player].is_net ) {
+       draw_aim_line(balls.ball[cue_ball].r);  // the cue is visible: show where it points
    }
 
    if (player[act_player].place_cue_ball && !balls_moving) {
@@ -6327,13 +6370,11 @@ void Key( int key, int modifiers ) {
       switch (key) {
       case KSYM_UP: //
             if(options_birdview_on) {
-             // in birdview on, the cue is moving
-             Zque = angle_pm360(Zque);
-             if(Zque >90.0 && Zque <270.0) {
-              Zque--;
-             } else {
-              Zque++;
-             }
+             // in birdview the cue is moving: up/down is a fine turn
+             Zque = angle_pm360(Zque+step*BIRDVIEW_FINE);
+             check_cue();
+             step += STEP1;
+             if (step > STEPMAX) step = STEPMAX;
              break;
             }
             if(!FREE_VIEW){
@@ -6350,14 +6391,12 @@ void Key( int key, int modifiers ) {
          break;
       case KSYM_DOWN:
             if(options_birdview_on) {
-            // in birdview on, the cue is moving
-            Zque = angle_pm360(Zque);
-            if(Zque >90.0 && Zque <270.0) {
-              Zque++;
-            } else {
-              Zque--;
-             }
-            break;
+             // in birdview the cue is moving: up/down is a fine turn
+             Zque = angle_pm360(Zque-step*BIRDVIEW_FINE);
+             check_cue();
+             step += STEP1;
+             if (step > STEPMAX) step = STEPMAX;
+             break;
             }
             if(!FREE_VIEW){
               Xrot += step;
@@ -6373,14 +6412,12 @@ void Key( int key, int modifiers ) {
          break;
       case KSYM_RIGHT:
             if(options_birdview_on) {
-            // in birdview on, the cue is moving
-            Zque = angle_pm360(Zque);
-            if(Zque >0.0 && Zque <180.0) {
-              Zque++;
-            } else {
-              Zque--;
-            }
-            break;
+             // in birdview the cue turns all the way round the cue ball, same sense as the normal view
+             Zque = angle_pm360(Zque+step);
+             check_cue();
+             step += STEP1;
+             if (step > STEPMAX) step = STEPMAX;
+             break;
             }
             if(!FREE_VIEW) {
               Zrot = angle_pm360(Zrot+step);
@@ -6397,14 +6434,12 @@ void Key( int key, int modifiers ) {
          break;
       case KSYM_LEFT:
          if(options_birdview_on) {
-         // in birdview on, the cue is moving
-         Zque = angle_pm360(Zque);
-         if(Zque >0.0 && Zque <180.0) {
-           Zque--;
-         } else {
-           Zque++;
-         }
-         break;
+          // in birdview the cue turns all the way round the cue ball, same sense as the normal view
+          Zque = angle_pm360(Zque-step);
+          check_cue();
+          step += STEP1;
+          if (step > STEPMAX) step = STEPMAX;
+          break;
          }
          if(!FREE_VIEW){
              Zrot = angle_pm360(Zrot-step);

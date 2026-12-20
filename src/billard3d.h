@@ -39,6 +39,7 @@
 #define STEP1 0.01                 // step for one keypress circle
 #define FREEVIEW_STEP1 0.01        // step for one keypress up/down
 #define STEPMAX  2.0               // max. step keypress for left/right key
+#define BIRDVIEW_FINE 0.2          // up/down in birdview turn the cue at this fraction of the left/right speed
 #define FREEVIEW_STEPMAX 1.0       // max. step keypress for up/down key
 
 #define TOURNAMENT_ROUND_NUM 4     // Rounds for Tournament
