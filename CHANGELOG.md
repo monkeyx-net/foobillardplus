@@ -4,6 +4,13 @@ Changes in the PortMaster edition of FooBillard++ (`portmaster` branch).
 Each version is tagged in git (`v0.1.1`, `v0.1.2`, ...). For the history of
 the original FooBillard++ see `ChangeLog`.
 
+## v0.1.9 - 2026-12-20
+
+- The aim line now lies on the cloth and starts at the edge of the cue
+  ball. Before, it was drawn at the height of the ball's centre, so it
+  seemed to float above the cue ball when the camera was tilted.
+- The aim line is now dotted on the PortMaster (GLES2) build too.
+
 ## v0.1.8 - 2026-12-20
 
 - Bird (2D) view: D-pad left/right now turn the cue all the way round the

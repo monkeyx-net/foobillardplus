@@ -4106,40 +4106,52 @@ void Display_tournament_tree( struct TournamentState_ * ts )
  *   Aim line on the table, for when the cue is visible (no cue view)  *
  ***********************************************************************/
 
-static void draw_aim_line(VMvect r)
+static void draw_aim_line(VMvect r, VMfloat d)
 {
+#define AIM_DASH 0.03   // length of a dash on the cloth
+#define AIM_GAP  0.02   // gap between dashes
+#define AIM_DASHES_MAX 128
     VMfloat dx = MATH_SIN(Zque*M_PI/180.0);  // shot direction on the table (see queue_shot)
     VMfloat dy = MATH_COS(Zque*M_PI/180.0);
     VMfloat bx = (TABLE_W-BALL_D)/2.0;
     VMfloat by = (TABLE_L-BALL_D)/2.0;
-    VMfloat t = 1000.0, tt;
-    GLfloat VertexData[6];
-    static const GLfloat ColorData[] = {0.8,0.8,0.8,0.8,0.8,0.8};
+    VMfloat z = r.z-d/2.0+0.002;             // just above the cloth, clear of z-fighting
+    VMfloat t = 1000.0, tt, s0, s1;
+    static GLfloat VertexData[AIM_DASHES_MAX*6];
+    static GLfloat ColorData[AIM_DASHES_MAX*6];
+    int n = 0, i;
 
     // distance to the cushion along the shot direction
     if(dx > 1e-6)  { tt = ( bx-r.x)/dx; if(tt < t) t = tt; }
     if(dx < -1e-6) { tt = (-bx-r.x)/dx; if(tt < t) t = tt; }
     if(dy > 1e-6)  { tt = ( by-r.y)/dy; if(tt < t) t = tt; }
     if(dy < -1e-6) { tt = (-by-r.y)/dy; if(tt < t) t = tt; }
-    if(t <= 0.0) return;
 
-    VertexData[0] = r.x;      VertexData[1] = r.y;      VertexData[2] = r.z;
-    VertexData[3] = r.x+dx*t; VertexData[4] = r.y+dy*t; VertexData[5] = r.z;
+    // dashes drawn as separate lines: glLineStipple does nothing with GLES2
+    for(s0 = d/2.0; s0 < t && n < AIM_DASHES_MAX; s0 += AIM_DASH+AIM_GAP) {
+        s1 = s0+AIM_DASH;
+        if(s1 > t) s1 = t;
+        VertexData[n*6+0] = r.x+dx*s0; VertexData[n*6+1] = r.y+dy*s0; VertexData[n*6+2] = z;
+        VertexData[n*6+3] = r.x+dx*s1; VertexData[n*6+4] = r.y+dy*s1; VertexData[n*6+5] = z;
+        n++;
+    }
+    if(n == 0) return;
+    for(i = 0; i < n*6; i++) ColorData[i] = 0.8;
 
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_LIGHTING);
-    glLineStipple(1, 0xF0F0);
-    glEnable(GL_LINE_STIPPLE);
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_COLOR_ARRAY);
     glVertexPointer(3, GL_FLOAT, 0, VertexData);
     glColorPointer(3, GL_FLOAT, 0, ColorData);
-    glDrawArrays(GL_LINES, 0, 2);
+    glDrawArrays(GL_LINES, 0, n*2);
     glDisableClientState(GL_VERTEX_ARRAY);
     glDisableClientState(GL_COLOR_ARRAY);
-    glDisable(GL_LINE_STIPPLE);
     glEnable(GL_LIGHTING);
     glEnable(GL_TEXTURE_2D);
+#undef AIM_DASH
+#undef AIM_GAP
+#undef AIM_DASHES_MAX
 }
 
 /***********************************************************************
@@ -4810,7 +4822,7 @@ void DisplayFunc( void )
        draw_queue( balls.ball[cue_ball].r, Xque, Zque, queue_offs, queue_point_x, queue_point_y, spheretexbind, lightpos, lightnr );
    }
    if( vline_on && !queue_view && !balls_moving && !player[act_player].is_AI && !player[act_player].is_net ) {
-       draw_aim_line(balls.ball[cue_ball].r);  // the cue is visible: show where it points
+       draw_aim_line(balls.ball[cue_ball].r, balls.ball[cue_ball].d);  // the cue is visible: show where it points
    }
 
    if (player[act_player].place_cue_ball && !balls_moving) {
