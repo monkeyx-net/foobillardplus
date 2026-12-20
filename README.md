@@ -12,7 +12,7 @@ and for playing with a gamepad on any system:
   aiming turns the cue with the view, the D-pad starts slow for precise
   aiming and speeds up while held, and in bird (2D) view left/right turn the
   cue all the way round the cue ball while up/down make fine adjustments
-- A dotted aim line on the table whenever the cue is visible
+- A dotted aim line on the table in every view
 - Layout scaled to fit small screens (640x480, 480x320) and low-power defaults
 
 Releases with a ready-to-copy PortMaster port are on the
@@ -197,9 +197,8 @@ Useful environment variables:
 | Start | Back | Game menu |
 | Back + Start | Save settings and quit | Save settings and quit |
 
-With the help line on, cue view shows the usual line up the screen. In the
-normal and bird views, where the cue is visible, a dotted line on the table
-shows where the cue ball will go.
+With the help line on, a dotted line on the table shows where the cue ball
+will go, in every view.
 
 Screens smaller than 958x750 are scaled down as a whole, keeping their
 aspect ratio, and the menu font gets larger.

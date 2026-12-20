@@ -149,7 +149,6 @@ MATH_ALIGN16 GLfloat cam_FOV=40.0;
 VMvect  free_view_pos_aim;
 VMvect  free_view_pos;
 
-static int vline_id= -1;             // helpline glcompile-id
 static int cueball_id= -1;           // place-cueball-tex glcompile-id
 static int english_id= -1;           // english move glcompile-id
 static int mleft_id= -1;             // left menu bar glcompile-id (training)
@@ -4103,7 +4102,7 @@ void Display_tournament_tree( struct TournamentState_ * ts )
 }
 
 /***********************************************************************
- *   Aim line on the table, for when the cue is visible (no cue view)  *
+ *   Aim line on the cloth from the cue ball (the help line)           *
  ***********************************************************************/
 
 static void draw_aim_line(VMvect r, VMfloat d)
@@ -4821,8 +4820,8 @@ void DisplayFunc( void )
    if( !queue_view && !balls_moving ) {  /* draw queue */
        draw_queue( balls.ball[cue_ball].r, Xque, Zque, queue_offs, queue_point_x, queue_point_y, spheretexbind, lightpos, lightnr );
    }
-   if( vline_on && !queue_view && !balls_moving && !player[act_player].is_AI && !player[act_player].is_net ) {
-       draw_aim_line(balls.ball[cue_ball].r, balls.ball[cue_ball].d);  // the cue is visible: show where it points
+   if( vline_on && !balls_moving && !player[act_player].is_AI && !player[act_player].is_net ) {
+       draw_aim_line(balls.ball[cue_ball].r, balls.ball[cue_ball].d);  // help line on the cloth, in every view
    }
 
    if (player[act_player].place_cue_ball && !balls_moving) {
@@ -5537,31 +5536,6 @@ void DisplayFunc( void )
            glDisable(GL_TEXTURE_2D);
        }
 #endif
-       // show the helpline
-       if (vline_on && queue_view && !balls_moving ) {
-    	    if(vline_id == -1) {
-           vline_id = glGenLists(1);
-    	   glNewList(vline_id, GL_COMPILE_AND_EXECUTE);
-           glPushMatrix();
-           glLineStipple( 1, 0xF0F0 );
-           glEnable(GL_LINE_STIPPLE);
-           static const GLfloat VertexData6[] = {0.0,1.00,0.5,0.0,0.08,0.5};
-           static const GLfloat ColorData6[] = {0.3,0.3,0.3,0.3,0.3,0.3};
-           glEnableClientState(GL_VERTEX_ARRAY);
-           glEnableClientState(GL_COLOR_ARRAY);
-           glVertexPointer(3, GL_FLOAT, 0, VertexData6);
-           glColorPointer(3, GL_FLOAT, 0, ColorData6);
-           glDrawArrays(GL_LINES, 0, 2);
-           glDisableClientState(GL_VERTEX_ARRAY);
-           glDisableClientState(GL_COLOR_ARRAY);
-           glDisable(GL_LINE_STIPPLE);
-           glPopMatrix();
-           glEndList();
-    	   } else {
-           //fprintf(stderr,"vline_id %i\n",vline_id);
-           glCallList(vline_id);
-        }
-       }
        glEnable(GL_BLEND);
        glBlendFunc(GL_ONE,GL_ONE);
        glEnable(GL_TEXTURE_2D);

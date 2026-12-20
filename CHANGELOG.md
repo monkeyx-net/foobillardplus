@@ -4,6 +4,12 @@ Changes in the PortMaster edition of FooBillard++ (`portmaster` branch).
 Each version is tagged in git (`v0.1.1`, `v0.1.2`, ...). For the history of
 the original FooBillard++ see `ChangeLog`.
 
+## v0.1.10 - 2026-12-20
+
+- Cue view now shows the same dotted aim line on the cloth as the other
+  views. It replaces the old help line, which was a fixed line up the
+  middle of the screen and seemed to float above the cue ball.
+
 ## v0.1.9 - 2026-12-20
 
 - The aim line now lies on the cloth and starts at the edge of the cue
